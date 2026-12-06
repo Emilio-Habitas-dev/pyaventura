@@ -52,7 +52,7 @@ def guardar_copia(parent, archivo):
 
 class App(tk.Tk):
     def __init__(self):
-        super().__init__()
+        super().__init__(className=APP_NOMBRE)   # así el sistema reconoce la ventana como «PyAventura»
         self.title(f"{APP_NOMBRE} · Aprende Python jugando")
         self.configure(bg=C["fondo"])
         configurar_escala(self)
