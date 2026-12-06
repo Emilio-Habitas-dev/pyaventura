@@ -1,18 +1,25 @@
 """Rutas, colores y constantes generales de PyAventura."""
 import os
+import sys
 from pathlib import Path
 
 APP_NOMBRE = "PyAventura"
-VERSION = "1.0"
+VERSION = "1.00"
 
 BASE = Path(__file__).resolve().parent.parent
 ASSETS = BASE / "assets"
+EJECUTABLE = getattr(sys, "frozen", False)   # versión empaquetada (Linux, Windows o macOS)
 
 
 def _carpeta_datos() -> Path:
     """Usa ./datos junto a la app; si no se puede escribir (p. ej. PC escolar
     con permisos limitados) usa la carpeta personal del usuario."""
     opciones = [BASE / "datos", Path.home() / ".pyaventura"]
+    if EJECUTABLE:
+        # BASE es una carpeta temporal: los datos van junto al ejecutable (sirve
+        # para llevarla en una USB). En macOS la app no puede escribir dentro de sí.
+        junto = Path(sys.executable).resolve().parent / "datos"
+        opciones = [Path.home() / ".pyaventura"] if sys.platform == "darwin" else [junto, Path.home() / ".pyaventura"]
     if os.environ.get("PYAVENTURA_DATOS"):  # p. ej. una carpeta de red del colegio
         opciones.insert(0, Path(os.environ["PYAVENTURA_DATOS"]))
     for carpeta in opciones:

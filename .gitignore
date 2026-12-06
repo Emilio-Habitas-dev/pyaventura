@@ -8,3 +8,7 @@ __pycache__/
 
 # Programas exportados desde la Zona libre
 mi_programa.py
+
+# Lo que genera herramientas/empaquetar.py
+build/
+dist/

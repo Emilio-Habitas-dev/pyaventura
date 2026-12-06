@@ -4,7 +4,24 @@ Aplicación de escritorio para **cualquier persona que quiera aprender Python**,
 especialmente para estudiantes de colegio (desde 6.º grado). Enseña con lecciones cortas,
 retos de razonamiento, racha diaria, logros y diplomas, y funciona sin internet.
 
-## Cómo ejecutarla
+## Descargar
+
+En [Releases](https://github.com/Emilio-Habitas-dev/pyaventura/releases) está el ejecutable
+para cada sistema. No hace falta instalar Python, funciona sin internet y ya trae NumPy y Pandas.
+
+| Sistema | Archivo | Cómo abrirlo |
+|---|---|---|
+| Linux | `PyAventura-linux` | `chmod +x PyAventura-linux` y luego abrirlo |
+| Windows | `PyAventura-windows.exe` | Si aparece «Windows protegió su PC»: «Más información» → «Ejecutar de todas formas» |
+| macOS (M1 o más reciente) | `PyAventura-macos.zip` | Descomprimir y, la primera vez, clic derecho → «Abrir» |
+
+En Linux y Windows el progreso se guarda en una carpeta `datos` junto al ejecutable (se
+puede llevar en una USB); en macOS, en `~/.pyaventura`.
+
+Los ejecutables se crean con GitHub Actions (`.github/workflows/ejecutables.yml`) usando
+`herramientas/empaquetar.py`.
+
+## Cómo ejecutarla desde el código
 
 ```bash
 python3 main.py

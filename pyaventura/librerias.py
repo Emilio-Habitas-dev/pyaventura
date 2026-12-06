@@ -10,7 +10,7 @@ import os
 import subprocess
 import sys
 
-from .config import LIBRERIAS
+from .config import EJECUTABLE, LIBRERIAS
 
 NECESARIAS = ("numpy", "pandas")
 _disponibles = None  # caché: una vez encontradas no se vuelve a revisar
@@ -38,6 +38,8 @@ def disponibles():
 def instalar():
     """Instala con pip. Devuelve (ok, mensaje). Puede tardar varios minutos."""
     global _disponibles
+    if EJECUTABLE:   # el ejecutable ya trae NumPy y Pandas; no tiene pip
+        return False, "Esta versión no puede instalar librerías. Descarga de nuevo PyAventura."
     LIBRERIAS.mkdir(parents=True, exist_ok=True)
     try:
         r = subprocess.run([sys.executable, "-m", "pip", "install", "--target", str(LIBRERIAS),

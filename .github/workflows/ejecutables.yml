@@ -1,0 +1,92 @@
+# Crea los ejecutables de PyAventura para Linux, Windows y macOS.
+# - Al subir una etiqueta vX.XX (por ejemplo v1.00) los publica como release.
+# - Desde la pestaña Actions («Run workflow») solo los construye, para probarlos.
+name: Ejecutables
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construir:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04      # una versión antigua: así el ejecutable funciona en más Linux
+            archivo: dist/PyAventura-linux
+            probar: dist/PyAventura-linux
+          - os: windows-latest
+            archivo: dist/PyAventura-windows.exe
+            probar: dist/PyAventura-windows.exe
+          - os: macos-latest
+            archivo: dist/PyAventura-macos.zip
+            probar: dist/PyAventura.app/Contents/MacOS/PyAventura
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tkinter en Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk libtk8.6
+
+      - name: Instalar herramientas
+        run: pip install pyinstaller==6.11.1 numpy==2.1.3 pandas==2.2.3
+
+      - name: Verificar el contenido de los cursos
+        run: python herramientas/verificar_contenido.py
+
+      - name: Crear el ejecutable
+        run: python herramientas/empaquetar.py
+
+      - name: Probar que el ejecutable corre programas de estudiantes
+        shell: bash
+        run: |
+          salida=$(echo "áé ñ" | "${{ matrix.probar }}" -I -c "import numpy, pandas, random, math, json; print('ok', numpy.__version__, pandas.__version__); print(input())")
+          echo "$salida"
+          echo "$salida" | grep -q "^ok"
+          echo "$salida" | grep -q "áé ñ"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ runner.os }}
+          path: ${{ matrix.archivo }}
+
+  publicar:
+    needs: construir
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ejecutables
+          merge-multiple: true
+
+      - name: Crear el release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cat > notas.txt <<'EOF'
+          PyAventura: aprende Python jugando. Funciona sin internet y ya trae NumPy y Pandas.
+
+          **Linux:** descarga `PyAventura-linux`, dale permiso de ejecución (`chmod +x PyAventura-linux`) y ábrelo. El progreso se guarda en la carpeta `datos`, junto al ejecutable.
+
+          **Windows:** descarga `PyAventura-windows.exe` y ábrelo. Si Windows muestra «Windows protegió su PC», elige «Más información» → «Ejecutar de todas formas». El progreso se guarda en la carpeta `datos`, junto al ejecutable.
+
+          **macOS (Apple Silicon: M1 o más reciente):** descarga `PyAventura-macos.zip`, descomprímelo y abre PyAventura con clic derecho → «Abrir» la primera vez. El progreso se guarda en `~/.pyaventura`.
+
+          Código bajo GPL v3 y contenido de los cursos bajo CC BY-SA 4.0.
+          EOF
+          gh release create "$GITHUB_REF_NAME" ejecutables/* \
+            --repo "$GITHUB_REPOSITORY" --title "PyAventura $version" --notes-file notas.txt
