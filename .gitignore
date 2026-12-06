@@ -1,0 +1,15 @@
+# Datos de cada computadora: perfiles de los estudiantes, diplomas,
+# papelera, respaldos y las librerías NumPy/Pandas instaladas por la app.
+datos/
+
+# Archivos que crea Python al ejecutar
+__pycache__/
+*.pyc
+
+# Programas exportados desde la Zona libre
+mi_programa.py
+
+# Material de la presentación del concurso (no es parte de la app)
+Guion_presentacion.md
+Indicaciones.md
+Demo_paso_a_paso.md

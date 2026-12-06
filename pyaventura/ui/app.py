@@ -1,0 +1,262 @@
+"""Ventana principal: cambia entre pantallas destruyendo la anterior, así la
+memoria se mantiene baja incluso en equipos modestos."""
+import os
+import random
+import subprocess
+import sys
+import tkinter as tk
+
+from .. import progreso, sonido
+from ..config import APP_NOMBRE, C, aplicar_paleta
+from .widgets import F, configurar_escala, crear_fuentes, px
+
+
+def abrir_archivo(ruta):
+    ruta = str(ruta)
+    try:
+        if sys.platform.startswith("win"):
+            os.startfile(ruta)  # noqa: S606
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", ruta])
+        else:
+            subprocess.Popen(["xdg-open", ruta], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def carpeta_inicio():
+    """Carpeta donde empiezan los diálogos de «Guardar» (Documentos si existe)."""
+    from pathlib import Path
+    return next((d for d in (Path.home() / "Documentos", Path.home() / "Documents", Path.home() / "Descargas",
+                             Path.home() / "Downloads") if d.is_dir()), Path.home())
+
+
+def guardar_copia(parent, archivo):
+    """Pregunta dónde guardar una copia del diploma (PDF). Devuelve la ruta elegida o None."""
+    import shutil
+    from pathlib import Path
+    from tkinter import filedialog, messagebox
+    destino = filedialog.asksaveasfilename(parent=parent, title="¿Dónde guardas tu diploma?",
+                                           initialdir=str(carpeta_inicio()), initialfile=Path(archivo).name,
+                                           defaultextension=".pdf", filetypes=[("Diploma en PDF", "*.pdf")])
+    if not destino:
+        return None
+    try:
+        shutil.copy2(archivo, destino)
+    except OSError as e:
+        messagebox.showerror(APP_NOMBRE, f"No se pudo guardar el diploma:\n{e}", parent=parent)
+        return None
+    return destino
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title(f"{APP_NOMBRE} · Aprende Python jugando")
+        self.configure(bg=C["fondo"])
+        configurar_escala(self)
+        # Tamaño al «restaurar» la ventana; al iniciar se abre maximizada.
+        ancho_p, alto_p = self.winfo_screenwidth(), self.winfo_screenheight()
+        w, h = min(px(1120), ancho_p - 40), min(px(760), alto_p - 80)
+        self.geometry(f"{w}x{h}+{max(0, (ancho_p - w) // 2)}+{max(0, (alto_p - h) // 2 - 20)}")
+        self.minsize(min(px(760), w), min(px(540), h))
+        crear_fuentes(self)
+        # En Linux/Wayland maximizar solo funciona con la ventana ya visible.
+        self.bind("<Map>", self._primera_vez_visible)
+        self.bind("<F11>", lambda e=None: self.pantalla_completa(not self.attributes("-fullscreen")))
+        self.bind("<Escape>", lambda e=None: self.pantalla_completa(False))
+        self.perfil = None
+        self.pantalla = None
+        self.bind("<Return>", self._enter)
+        self.bind("<KP_Enter>", self._enter)
+        self.protocol("WM_DELETE_WINDOW", self._cerrar)
+        self.ir_perfiles()
+        self.after(500, self._revisar_regalo)
+
+    def _revisar_regalo(self):
+        """Si el perfil subió de nivel, muestra «+N gemas» durante 2 segundos."""
+        if self.perfil and self.perfil.get("regalo_pendiente"):
+            cantidad = self.perfil.pop("regalo_pendiente")
+            self.guardar()
+            self._aviso_gemas(cantidad)
+        self.after(500, self._revisar_regalo)
+
+    def _aviso_gemas(self, cantidad):
+        from .iconos import gema
+        aviso = tk.Label(self, text=f"  +{cantidad} gemas", image=gema(px(34)), compound="left",
+                         font=F["titulo"], fg="#FFFFFF", bg="#1E95D2", padx=px(22), pady=px(10))
+        aviso.place(relx=0.5, rely=0.14, anchor="n")
+        aviso.lift()
+        self._aviso = aviso
+        sonido.reproducir("logro")
+        self.after(2000, aviso.destroy)
+
+    # ── ventana ──────────────────────────────────────────────────────────
+    def maximizar(self):
+        """Ocupa toda la pantalla (sin tapar la barra de tareas)."""
+        for intento in (lambda: self.state("zoomed"),               # Windows y macOS
+                        lambda: self.attributes("-zoomed", True)):  # Linux
+            try:
+                intento()
+                return
+            except tk.TclError:
+                continue
+
+    def _primera_vez_visible(self, evento):
+        if evento.widget is self:
+            self.unbind("<Map>")
+            self.after(30, self.maximizar)
+
+    def pantalla_completa(self, activar):
+        """F11: pantalla completa real (sin bordes ni barra de tareas). Esc: salir."""
+        self.attributes("-fullscreen", bool(activar))
+        if not activar:
+            self.maximizar()
+
+    # ── navegación ───────────────────────────────────────────────────────
+    def mostrar(self, clase, *args, **kw):
+        if self.pantalla is not None:
+            self.pantalla.destroy()
+        self.pantalla = clase(self, *args, **kw)
+        self.pantalla.pack(fill="both", expand=True)
+        if getattr(self, "_aviso", None) is not None and self._aviso.winfo_exists():
+            self._aviso.lift()   # el aviso de gemas queda encima de la pantalla nueva
+
+    def ir_perfiles(self):
+        from .pantallas import PantallaPerfiles
+        self.guardar()                     # el perfil abierto queda guardado antes de premiar
+        self.perfil = None
+        progreso.premiar_semanas()         # premios del ranking de las semanas terminadas
+        aplicar_paleta(False)   # la elección de perfil siempre se ve con la paleta clara
+        self.configure(bg=C["fondo"])
+        self.mostrar(PantallaPerfiles)
+
+    def ir_inicio(self):
+        from .pantallas import PantallaInicio
+        self.mostrar(PantallaInicio)
+
+    def ir_leccion(self, etapa, leccion):
+        from .leccion import PantallaLeccion
+        if self._faltan_librerias(etapa, lambda: self.ir_leccion(etapa, leccion), omitible=True):
+            return
+        self.mostrar(PantallaLeccion, etapa, leccion)
+
+    def preguntas_salto(self, i_destino):
+        """Etapas que se saltarían y sus preguntas: 3 de cada etapa intermedia
+        (2 cortas + 1 programa) y el examen completo de la etapa destino."""
+        from ..contenido import SECCIONES
+        desde = progreso.primera_pendiente(self.perfil, SECCIONES)
+        if desde is None or i_destino < desde:
+            return [], []
+        etapas = SECCIONES[desde:i_destino + 1]
+        preguntas = []
+        for etapa in etapas[:-1]:
+            cortas = [q for q in etapa["examen"] if q["tipo"] != "programa"]
+            progs = [q for q in etapa["examen"] if q["tipo"] == "programa"]
+            preguntas += random.sample(cortas, min(2, len(cortas))) + random.sample(progs, min(1, len(progs)))
+        preguntas += list(etapas[-1]["examen"])
+        return etapas, preguntas
+
+    def ir_salto(self, i_destino):
+        from .leccion import PantallaLeccion
+        etapas, preguntas = self.preguntas_salto(i_destino)
+        if not etapas:
+            return
+        datos_etapa = next((e for e in etapas if e.get("librerias")), None)
+        if datos_etapa and self._faltan_librerias(datos_etapa, lambda: self.ir_salto(i_destino)):
+            return
+        self.mostrar(PantallaLeccion, etapas[-1], None, salto={"etapas": etapas, "preguntas": preguntas})
+
+    def ir_desafio(self):
+        from ..contenido import DESAFIOS, SECCIONES
+        from .leccion import PantallaLeccion
+        reto = progreso.desafio_de_hoy(self.perfil, SECCIONES, DESAFIOS)
+        etapa = SECCIONES[reto["etapa"] - 1]
+        if self._faltan_librerias(etapa, self.ir_desafio):
+            return
+        self.mostrar(PantallaLeccion, etapa, None, desafio=reto)
+
+    def ir_relampago(self, etapa):
+        from .relampago import PantallaRelampago
+        if self._faltan_librerias(etapa, lambda: self.ir_relampago(etapa), omitible=True):
+            return
+        self.mostrar(PantallaRelampago, etapa)
+
+    def ir_proyecto(self, etapa):
+        from .leccion import PantallaLeccion
+        if self._faltan_librerias(etapa, lambda: self.ir_proyecto(etapa), omitible=True):
+            return
+        self.mostrar(PantallaLeccion, etapa, None, proyecto=True)
+
+    def _faltan_librerias(self, etapa, continuar, omitible=False):
+        """Las etapas de NumPy/Pandas piden instalar las librerías la primera vez.
+        Si se entra a la sección misma, también se puede omitir."""
+        from .. import librerias
+        if not etapa.get("librerias") or librerias.disponibles():
+            return False
+        from .extras import PantallaLibrerias
+        self.mostrar(PantallaLibrerias, continuar, etapa if omitible else None)
+        return True
+
+    def ir(self, nombre):
+        from . import dibujo, extras, social
+        for modulo in (extras, dibujo, social):
+            if hasattr(modulo, nombre):
+                self.mostrar(getattr(modulo, nombre))
+                return
+
+    # ── perfil ───────────────────────────────────────────────────────────
+    def usar_perfil(self, perfil):
+        self.perfil = perfil
+        self.aplicar_ajustes()
+        from ..contenido import SECCIONES
+        progreso.completar_saltos_pendientes(perfil, SECCIONES)
+        self._entregar_diplomas_pendientes()
+        self.guardar()
+        self.ir_inicio()
+
+    def _entregar_diplomas_pendientes(self):
+        """Si una etapa ya está completa pero su diploma no existe (p. ej. proyectos
+        aprobados con una versión anterior de la app), se entrega ahora."""
+        from .. import certificado
+        from ..contenido import ETAPAS, secciones_de
+        for gran in ETAPAS:
+            secs = secciones_de(gran)
+            if gran["id"] not in self.perfil["diplomas"] and progreso.etapa_completa(self.perfil, secs):
+                self.perfil["diplomas"][gran["id"]] = certificado.generar(
+                    self.perfil, gran, progreso.nota_etapa(self.perfil, secs))
+
+    def aplicar_ajustes(self):
+        grande = bool(self.perfil and self.perfil["ajustes"].get("letra_grande"))
+        sonido.activo = not self.perfil or self.perfil["ajustes"].get("sonido", True)
+        crear_fuentes(self, 1.18 if grande else 1.0)
+        from .widgets import ANIMAR
+        ANIMAR[0] = not self.ligero          # modo ligero: avatares quietos
+        if self.perfil:
+            from ..tienda import tema_editor
+            aplicar_paleta(self.perfil["ajustes"].get("oscuro", False), tema_editor(self.perfil))
+            self.configure(bg=C["fondo"])
+
+    @property
+    def ligero(self):
+        return bool(self.perfil and self.perfil["ajustes"].get("ligero"))
+
+    def guardar(self):
+        if self.perfil:
+            progreso.guardar(self.perfil)
+
+    # ── eventos ──────────────────────────────────────────────────────────
+    def _enter(self, evento):
+        if isinstance(evento.widget, tk.Text):
+            return
+        manejador = getattr(self.pantalla, "al_enter", None)
+        if manejador:
+            manejador()
+
+    def _cerrar(self):
+        al_salir = getattr(self.pantalla, "al_salir", None)
+        if al_salir:
+            al_salir()
+        self.guardar()
+        self.destroy()

@@ -1,0 +1,20 @@
+SONIDOS DE PYAVENTURA
+=====================
+
+Archivo           Cuándo suena
+clic.wav          al pulsar botones, opciones y lecciones del mapa
+correcto.wav      respuesta correcta
+incorrecto.wav    respuesta incorrecta (suave, sin regañar)
+celebracion.wav   al terminar una lección, proyecto, reto o desafío
+logro.wav         logro nuevo o subida de nivel
+
+Fueron creados con herramientas/generar_sonidos.py (síntesis en Python, sin
+licencias ni descargas). Para cambiarlos, reemplaza el archivo por otro WAV
+con el MISMO nombre (mejor si es corto y de volumen moderado).
+
+Bancos de sonidos gratuitos y seguros (licencia CC0, uso libre):
+  - https://kenney.nl/assets  (packs «Interface Sounds» y «UI Audio»)
+  Vienen en .ogg: conviértelos a .wav (por ejemplo con Audacity) antes de usarlos,
+  porque Windows solo reproduce WAV sin instalar nada extra.
+
+Los sonidos se pueden apagar en Ajustes → Sonidos.

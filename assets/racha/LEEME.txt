@@ -1,0 +1,32 @@
+SPRITESHEET DE LA RACHA
+=======================
+
+1. Copia tu spritesheet (formato PNG) en esta carpeta.
+2. Abre racha.json y ajusta:
+
+   archivo          nombre del PNG (ej. "mi_llama.png")
+   ancho_cuadro     ancho en píxeles de UN cuadro de la animación
+   alto_cuadro      alto en píxeles de UN cuadro
+   escala           cuánto agrandar los cuadros (puede tener decimales: 1.5).
+                    Para pixel art pequeño (32x32) usa 2. La app además la
+                    ajusta sola según el tamaño de la pantalla.
+   reduccion        cuánto achicar (entero). Si tus cuadros son grandes
+                    (ej. 256x256) usa 4 para mostrarlos a 64x64.
+   animaciones:
+     activa         animación cuando el estudiante YA practicó hoy
+     apagada        animación cuando la racha está en pausa o perdida
+       fila             fila del spritesheet (la primera es 0)
+       columna_inicial  primer cuadro de la animación en esa fila (desde 0)
+       cuadros          cuántos cuadros tiene la animación
+                        (si lo borras, usa todos los de la fila)
+       fps              cuadros por segundo
+
+   Si tu spritesheet tiene una sola fila, pon "fila": 0 en ambas
+   animaciones (puedes usar columnas distintas para cada una).
+
+3. Abre la app: la racha usará tu animación automáticamente.
+   Si el archivo no existe o hay un error, la app usa una llama de
+   reemplazo y sigue funcionando.
+
+Para volver a crear la llama de ejemplo:
+   python3 herramientas/generar_sprite_ejemplo.py

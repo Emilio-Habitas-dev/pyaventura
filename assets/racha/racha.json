@@ -1,0 +1,12 @@
+{
+  "_nota": "Lee LEEME.txt. Cambia estos valores para que coincidan con tu spritesheet.",
+  "archivo": "racha_spritesheet.png",
+  "ancho_cuadro": 32,
+  "alto_cuadro": 32,
+  "escala": 2,
+  "reduccion": 1,
+  "animaciones": {
+    "activa":  {"fila": 0, "columna_inicial": 0, "cuadros": 8, "fps": 10},
+    "apagada": {"fila": 1, "columna_inicial": 0, "cuadros": 8, "fps": 4}
+  }
+}
