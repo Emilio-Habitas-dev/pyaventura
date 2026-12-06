@@ -106,6 +106,13 @@ class Resultado:
         return f"{amigable}{donde}{extra}"
 
 
+# Con «-I» Python ignora PYTHONIOENCODING: en Windows la salida saldría en cp1252 y las
+# tildes se romperían («Día» → «D�a»). Cada proceso pasa sus flujos a UTF-8 al empezar.
+_UTF8 = ("import sys as _s\n"
+         "for _f in (_s.stdin, _s.stdout, _s.stderr):\n"
+         "    _f.reconfigure(encoding='utf-8', errors='replace')\n")
+
+
 def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extra_tiempo: float = 0) -> Resultado:
     """`envoltorio` permite otros modos (paso a paso, dibujo): deben escribir en stderr
     «@@DATOS@@» + texto antes del posible «@@ERROR@@»."""
@@ -119,7 +126,7 @@ def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extr
     limite = (TIEMPO_MAX_DATOS if usa_datos else TIEMPO_MAX_PROGRAMA) + extra_tiempo
     try:
         proc = subprocess.run(
-            [sys.executable, "-I", "-c", envoltorio, codigo, str(LIBRERIAS)],
+            [sys.executable, "-I", "-c", _UTF8 + envoltorio, codigo, str(LIBRERIAS)],
             input=entrada, capture_output=True, text=True, encoding="utf-8",
             errors="replace", timeout=limite,
             cwd=tempfile.gettempdir(), env=entorno, **extra)
