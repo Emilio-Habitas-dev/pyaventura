@@ -8,8 +8,3 @@ __pycache__/
 
 # Programas exportados desde la Zona libre
 mi_programa.py
-
-# Material de la presentación del concurso (no es parte de la app)
-Guion_presentacion.md
-Indicaciones.md
-Demo_paso_a_paso.md

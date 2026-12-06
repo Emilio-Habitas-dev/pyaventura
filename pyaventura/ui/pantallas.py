@@ -27,7 +27,7 @@ class PantallaPerfiles(tk.Frame):
         textos = tk.Frame(cab, bg=C["fondo"])
         textos.pack(side="left")
         etiqueta(textos, APP_NOMBRE, "enorme", fg=C["primario"]).pack(anchor="w")
-        etiqueta(textos, "Aprende Python jugando · de 6.º a 10.º grado", "normal",
+        etiqueta(textos, "Aprende Python jugando", "normal",
                  fg=C["suave"]).pack(anchor="w")
 
         perfiles = progreso.listar()

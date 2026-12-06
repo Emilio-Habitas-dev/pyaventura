@@ -1,7 +1,8 @@
 # PyAventura · Aprende Python jugando
 
-Aplicación de escritorio para que estudiantes de **6.º a 10.º grado** aprendan Python
-con lecciones cortas, retos de razonamiento, racha diaria, logros y diplomas.
+Aplicación de escritorio para **cualquier persona que quiera aprender Python**, pensada
+especialmente para estudiantes de colegio (desde 6.º grado). Enseña con lecciones cortas,
+retos de razonamiento, racha diaria, logros y diplomas, y funciona sin internet.
 
 ## Cómo ejecutarla
 
@@ -337,7 +338,7 @@ PyAventura es software libre y gratuito, con dos licencias:
 | Parte | Licencia | Qué permite |
 |---|---|---|
 | **Código de la app** | [GNU GPL v3](LICENSE) | Usarla, copiarla, modificarla y compartirla. Las versiones modificadas que se compartan deben seguir siendo libres, con su código. |
-| **Contenido de los cursos** (`contenido.py`, `contenido_e4a.py`, `contenido_e4b.py`, `retos_dibujo.py` y las guías `.md`) | [CC BY-SA 4.0](LICENCIA-CONTENIDO.txt) | Usarlo y adaptarlo como quieras, mencionando a PyAventura. Lo adaptado se comparte con la misma licencia. |
+| **Contenido de los cursos** (`contenido.py`, `contenido_e4a.py`, `contenido_e4b.py`, `retos_dibujo.py`) | [CC BY-SA 4.0](LICENCIA-CONTENIDO.txt) | Usarlo y adaptarlo como quieras, mencionando a PyAventura. Lo adaptado se comparte con la misma licencia. |
 
 Copyright © 2026 Emilio ([Emilio-Habitas-dev](https://github.com/Emilio-Habitas-dev)).
 

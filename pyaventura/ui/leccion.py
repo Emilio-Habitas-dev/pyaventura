@@ -247,7 +247,22 @@ class PantallaLeccion(tk.Frame):
         self.boton.cambiar("Continuar", color)
         self.boton.activar(True)
 
+    def _modo_entendido(self):
+        """Tras un error en un programa o dibujo: el botón cierra el aviso. Si el estudiante
+        cambia el código, el aviso queda a la vista y el botón vuelve a ser «Comprobar»."""
+        self.modo = "entendido"
+        self.boton.cambiar("Entendido", C["naranja"])
+        self.boton.activar(True)
+
+    def _al_editar(self, _e=None):
+        if self.modo == "entendido":
+            self._modo_responder(True)
+
     def _accion(self):
+        if self.modo == "entendido":
+            self._pie("neutro")
+            self._modo_responder(True)
+            return
         if self.modo == "continuar":
             if self.actual["tipo"] == "info":
                 self.hechos += 1
@@ -495,6 +510,7 @@ class PantallaLeccion(tk.Frame):
             self._enunciado_desafio(item, relacionadas=False)
         self.editor = EditorCodigo(self.zona, inicial, alto=12 if self.proyecto else 8)
         self.editor.texto.configure(width=70)
+        self.editor.texto.bind("<KeyRelease>", self._al_editar, add="+")
         self.editor.pack(fill="x", pady=(px(10), px(6)))
 
         herramientas = tk.Frame(self.zona, bg=C["fondo"])
@@ -557,6 +573,7 @@ class PantallaLeccion(tk.Frame):
         izq.pack(side="left", anchor="n")
         self.editor = EditorCodigo(izq, item["inicial"], alto=12)
         self.editor.texto.configure(width=46)
+        self.editor.texto.bind("<KeyRelease>", self._al_editar, add="+")
         self.editor.pack(fill="x")
         fila = tk.Frame(izq, bg=C["fondo"])
         fila.pack(fill="x", pady=(px(6), px(0)))
@@ -635,7 +652,7 @@ class PantallaLeccion(tk.Frame):
             else:
                 self._pie("mal", "La figura no coincide",
                           f"Se parece en un {round(parecido * 100)} %. En gris está la que hay que dibujar.")
-            self._modo_responder(True)
+            self._modo_entendido()
 
         en_segundo_plano(self, trabajo, listo)
 
@@ -793,8 +810,7 @@ class PantallaLeccion(tk.Frame):
                 self._pie("mal", "Python encontró un problema", donde + res.mensaje + aviso + extra)
             else:
                 self._pie("mal", "Falta algo", res.mensaje + extra)
-            self._modo_responder(True)
-            self.boton.cambiar("Comprobar", C["exito"])
+            self._modo_entendido()
 
         en_segundo_plano(self, comprobar, listo, self.actual, codigo)
 

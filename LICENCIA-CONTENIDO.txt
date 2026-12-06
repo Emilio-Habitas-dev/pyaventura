@@ -13,7 +13,6 @@ Esta licencia cubre:
   - pyaventura/contenido_e4a.py  (etapa 4, primera parte)
   - pyaventura/contenido_e4b.py  (etapa 4, segunda parte)
   - pyaventura/retos_dibujo.py   (retos del Estudio de dibujo)
-  - Glosario.md, Python_esencial.md, Turtle.md y Como_funciona_PyAventura.md
 
 El resto del proyecto (el código de la aplicación) se publica bajo la licencia
 GNU GPL v3: ver el archivo LICENSE.
