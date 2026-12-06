@@ -225,30 +225,104 @@ class PantallaZonaLibre(_Base):
             side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
         caja = tk.Frame(fila, bg=C["fondo"])
         caja.pack(side="left", padx=px(16))
-        etiqueta(caja, "Entrada para input() (una por línea):", "peque", fg=C["suave"]).pack(anchor="w")
+        etiqueta(caja, "Datos ya escritos para input() (opcional, uno por línea):", "peque",
+                 fg=C["suave"]).pack(anchor="w")
         self.entrada = tk.Text(caja, height=3, width=34, font=F["mono_peque"], bd=0, highlightthickness=1,
                                highlightbackground=C["borde"], bg=C["tarjeta"], padx=px(8), pady=px(4))
         self.entrada.pack(anchor="w")
+        # Terminal: la salida aparece mientras el programa corre y, cuando input() espera,
+        # se escribe aquí mismo y se envía con Enter (como en Python).
         self.consola = Consola(self.cont, alto=8)
-        self.consola.pack(fill="x", pady=px(10))
+        self.consola.tag_configure("dato", foreground="#FFD166")
+        self.consola.configure(insertbackground=C["consola_texto"])
+        self.consola.pack(fill="x", pady=(px(10), px(2)))
         self.consola.mostrar([("Salida", "info")])
+        self.aviso = etiqueta(self.cont, "Cuando tu programa pida un dato, escríbelo en la terminal y pulsa Enter.",
+                              "peque", fg=C["suave"])
+        for tecla, accion in (("<Key>", self._tecla), ("<Return>", self._enviar), ("<KP_Enter>", self._enviar)):
+            self.consola.bind(tecla, accion)
+        self.programa = None
+        self.bind("<Destroy>", lambda e: e.widget is self and self._detener())
         self.editor.enfocar()
 
     def _ejecutar(self):
+        if self.programa:          # el botón dice «Detener»
+            self._detener()
+            return
+        from ..ejecutor import ProgramaTerminal
         self.al_salir()
-        self.btn.activar(False)
-        self.consola.mostrar([("Ejecutando...", "info")])
+        c = self.consola
+        c.configure(state="normal", height=c.alto_min)
+        c.delete("1.0", "end")
+        c.mark_set("fin_salida", "1.0")
+        c.mark_gravity("fin_salida", "left")   # lo que escribe la persona queda después de la marca
+        self.programa = ProgramaTerminal(self.editor.obtener(), self.entrada.get("1.0", "end-1c"))
+        self.btn.cambiar("■  Detener", C["error"])
+        self.aviso.pack(anchor="w", pady=(px(0), px(6)))
+        c.focus_set()
+        self._leer()
 
-        def listo(res):
-            if not self.btn.winfo_exists():
-                return
-            self.btn.activar(True)
-            partes = [(res.salida or "(sin salida)", None if res.salida else "info")]
-            if not res.ok:
-                partes.append(("\n" + res.mensaje_error(), "error"))
-            self.consola.mostrar(partes)
+    def _leer(self):
+        if not self.programa or not self.consola.winfo_exists():
+            return
+        c, texto = self.consola, self.programa.leer()
+        if texto:
+            # Lo leído con input() llega entre \x01 y \x02: va en amarillo, como los datos.
+            for i, trozo in enumerate(texto.replace("\x01", "\x02").split("\x02")):
+                inicio = c.index("fin_salida")
+                c.insert(inicio, trozo, "dato" if i % 2 else ())
+                c.mark_set("fin_salida", f"{inicio} + {len(trozo)} chars")
+            lineas = int(c.index("end-1c").split(".")[0])
+            c.configure(height=max(c.alto_min, min(c.MAXIMO, lineas)))
+            c.see("end")
+        if self.programa.termino() and not texto:
+            self._terminar()
+            return
+        self.after(40, self._leer)
 
-        en_segundo_plano(self, ejecutar, listo, self.editor.obtener(), self.entrada.get("1.0", "end-1c"))
+    def _terminar(self):
+        c, res = self.consola, self.programa.resultado()
+        detenido = self.programa.detenido
+        self.programa = None
+        c.delete("fin_salida", "end")   # lo que quedó escrito sin enviar
+        salto = "\n" if c.get("1.0", "end-1c") and not c.get("end-2c", "end-1c") == "\n" else ""
+        if detenido:
+            c.insert("end", salto + "(programa detenido)", "info")
+        elif not res.ok:
+            c.insert("end", salto + res.mensaje_error(), "error")
+        elif not c.get("1.0", "end-1c"):
+            c.insert("end", "(sin salida)", "info")
+        c.configure(state="disabled")
+        c.see("end")
+        self.btn.cambiar("▶  Ejecutar", C["exito"])
+        self.aviso.pack_forget()
+
+    def _detener(self):
+        if self.programa:
+            self.programa.detener()   # _leer() ve que terminó y cierra la terminal
+
+    def _tecla(self, e):
+        """Solo se escribe después de la salida del programa, y solo mientras corre."""
+        if not self.programa:
+            return None   # la terminal está bloqueada (solo se puede seleccionar y copiar)
+        c = self.consola
+        if e.keysym in ("Left", "Right", "Up", "Down", "Home", "End", "Prior", "Next") or not (e.char or e.keysym in ("BackSpace", "Delete")):
+            return None
+        if c.tag_ranges("sel") and c.compare("sel.first", "<", "fin_salida"):
+            c.tag_remove("sel", "1.0", "end")
+        if c.compare("insert", "<", "fin_salida"):
+            c.mark_set("insert", "end-1c")
+        if e.keysym == "BackSpace" and c.compare("insert", "<=", "fin_salida"):
+            return "break"
+        return None
+
+    def _enviar(self, _e=None):
+        if self.programa:
+            c = self.consola
+            linea = c.get("fin_salida", "end-1c")
+            c.delete("fin_salida", "end")
+            self.programa.escribir(linea.replace("\n", " "))
+        return "break"
 
     def _pasos(self):
         from .pasoapaso import ventana_pasos
@@ -274,6 +348,7 @@ class PantallaZonaLibre(_Base):
 
     def al_salir(self):
         self.app.perfil["zona_libre"] = self.editor.obtener()
+        self._detener()
 
     def _volver(self):
         self.al_salir()

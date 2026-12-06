@@ -195,6 +195,10 @@ que se quiera para mejorar la nota.
 
 ## Ayudas para aprender
 
+- **Terminal en la Zona libre:** el programa corre como en Python: `input("¿Nombre? ")` muestra
+  su pregunta y espera a que la persona escriba en la terminal y pulse Enter. Los datos del
+  cuadro «Datos ya escritos» se usan primero. Lo que se ingresa aparece en amarillo, y el botón
+  «Detener» corta un programa que no termina.
 - **Exportar a .py (Zona libre):** guarda el programa como un archivo `.py` que funciona en
   Visual Studio Code o cualquier editor. Si importa una librería que no viene con Python
   (NumPy, Pandas, Pillow…), al lado del `import` aparece el comando para instalarla

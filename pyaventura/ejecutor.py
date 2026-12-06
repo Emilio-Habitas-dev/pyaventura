@@ -133,8 +133,11 @@ def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extr
     except subprocess.TimeoutExpired as e:
         salida = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
         return Resultado(salida=salida[-3000:], error="TiempoAgotado", detalle=str(int(limite)))
-    res = Resultado(salida=proc.stdout)
-    errores = proc.stderr
+    return _resultado(proc.stdout, proc.stderr, proc.returncode)
+
+
+def _resultado(salida, errores, codigo_salida):
+    res = Resultado(salida=salida)
     if "@@DATOS@@" in errores:
         errores, datos = errores.split("@@DATOS@@", 1)
         res.datos, _, resto = datos.partition("@@FIN@@")
@@ -142,9 +145,93 @@ def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extr
     if "@@ERROR@@" in errores:
         tipo, linea, detalle = errores.split("@@ERROR@@", 1)[1].split("|", 2)
         res.error, res.linea, res.detalle = tipo, linea, detalle.strip()
-    elif proc.returncode != 0:
+    elif codigo_salida != 0:
         res.error, res.detalle = "Error", errores.strip()[-300:]
     return res
+
+
+def _cambiar(texto, viejo, nuevo):
+    if viejo not in texto:
+        raise RuntimeError("No se pudo preparar el modo terminal: " + viejo)
+    return texto.replace(viejo, nuevo)
+
+
+# Zona libre: el programa corre como en una terminal. input() muestra su pregunta y
+# espera lo que la persona escribe; la salida se envía al instante (sin esperar al
+# final). Lo que lee input() vuelve marcado entre \x01 y \x02 para verlo de otro color.
+_ENVOLTORIO_TERMINAL = _cambiar(_cambiar(_cambiar(
+    _ENVOLTORIO,
+    "        return self.real.write(s)\n",
+    "        r = self.real.write(s)\n        self.real.flush()\n        return r\n"),
+    'def _input(mensaje=""):\n    linea = sys.stdin.readline()',
+    'def _input(mensaje=""):\n    sys.stdout.write(str(mensaje))\n    linea = sys.stdin.readline()'),
+    r'    return linea.rstrip("\r\n")',
+    r'''    valor = linea.rstrip("\r\n")
+    sys.stdout.write("\x01" + valor + "\x02\n")
+    return valor''')
+
+
+class ProgramaTerminal:
+    """Un programa que corre mientras la persona le escribe sus datos (Zona libre).
+    Sin límite de tiempo (espera a que escriban): se detiene con detener()."""
+
+    def __init__(self, codigo, entrada=""):
+        extra = {"creationflags": 0x08000000} if os.name == "nt" else {}
+        self.proc = subprocess.Popen(
+            [sys.executable, "-I", "-c", _UTF8 + _ENVOLTORIO_TERMINAL, codigo, str(LIBRERIAS)],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            cwd=tempfile.gettempdir(), **extra)
+        self._cola = queue.Queue()
+        self._errores = []
+        self._fin = threading.Event()
+        self.detenido = False
+        threading.Thread(target=self._leer_salida, daemon=True).start()
+        threading.Thread(target=lambda: self._errores.append(self.proc.stderr.read()), daemon=True).start()
+        for linea in entrada.splitlines():   # primero, los datos ya escritos
+            self.escribir(linea)
+
+    def _leer_salida(self):
+        import codecs
+        decodificar = codecs.getincrementaldecoder("utf-8")("replace").decode
+        while True:
+            trozo = os.read(self.proc.stdout.fileno(), 4096)
+            if not trozo:
+                break
+            self._cola.put(decodificar(trozo))
+        self._cola.put(decodificar(b"", final=True))
+        self._fin.set()
+
+    def escribir(self, linea):
+        try:
+            self.proc.stdin.write((linea + "\n").encode("utf-8"))
+            self.proc.stdin.flush()
+        except (OSError, ValueError):
+            pass   # el programa ya terminó
+
+    def leer(self):
+        """Lo que el programa mostró desde la última vez (sin esperar)."""
+        partes = []
+        while not self._cola.empty():
+            partes.append(self._cola.get_nowait())
+        return "".join(partes)
+
+    def termino(self):
+        return self._fin.is_set() and self.proc.poll() is not None
+
+    def detener(self):
+        if self.proc.poll() is None:
+            self.detenido = True
+            self.proc.kill()
+
+    def resultado(self):
+        """Cuando termina: el error (si hubo), igual que ejecutar()."""
+        self.proc.wait()
+        for _ in range(50):          # el hilo de stderr termina justo después
+            if self._errores:
+                break
+            threading.Event().wait(0.01)
+        errores = self._errores[0].decode("utf-8", "replace") if self._errores else ""
+        return _resultado("", errores, self.proc.returncode)
 
 
 def normalizar(texto: str) -> str:
