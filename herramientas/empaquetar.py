@@ -46,6 +46,8 @@ def main():
         "--noconfirm", "--clean",
         "--distpath", str(DIST), "--workpath", str(RAIZ / "build"), "--specpath", str(RAIZ / "build"),
         "--add-data", f"{RAIZ / 'assets'}{sep}assets",
+        # Ícono del archivo en Windows y macOS (PyInstaller lo convierte con Pillow).
+        "--icon", str(RAIZ / "assets" / "icono.png"),
         # rastreo.py lee el código de desglose.py para el paso a paso.
         "--add-data", f"{RAIZ / 'pyaventura' / 'desglose.py'}{sep}pyaventura",
         # NumPy y Pandas van incluidos: así las secciones 6 y 7 funcionan sin internet.

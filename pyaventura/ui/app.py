@@ -7,7 +7,7 @@ import sys
 import tkinter as tk
 
 from .. import progreso, sonido
-from ..config import APP_NOMBRE, C, aplicar_paleta
+from ..config import APP_NOMBRE, ASSETS, C, aplicar_paleta
 from .widgets import F, configurar_escala, crear_fuentes, px
 
 
@@ -54,6 +54,11 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__(className=APP_NOMBRE)   # así el sistema reconoce la ventana como «PyAventura»
         self.title(f"{APP_NOMBRE} · Aprende Python jugando")
+        try:   # la Serpiente Py en pixel art (herramientas/generar_icono.py)
+            self._icono = tk.PhotoImage(file=str(ASSETS / "icono.png"))
+            self.iconphoto(True, self._icono)
+        except tk.TclError:
+            pass
         self.configure(bg=C["fondo"])
         configurar_escala(self)
         # Tamaño al «restaurar» la ventana; al iniciar se abre maximizada.
