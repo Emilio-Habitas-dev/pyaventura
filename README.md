@@ -13,7 +13,7 @@ para cada sistema. No hace falta instalar Python, funciona sin internet y ya tra
 |---|---|---|
 | Linux | `PyAventura-linux` | `chmod +x PyAventura-linux` y luego abrirlo |
 | Windows | `PyAventura-windows.exe` | Si aparece «Windows protegió su PC»: «Más información» → «Ejecutar de todas formas» |
-| macOS (M1 o más reciente) | `PyAventura-macos.zip` | Descomprimir y, la primera vez, clic derecho → «Abrir» |
+| macOS (Intel y Apple Silicon) | `PyAventura-macos.zip` | Descomprimir y, la primera vez, clic derecho → «Abrir» (en M1 o más nuevos puede pedir instalar Rosetta) |
 
 En Linux y Windows el progreso se guarda en una carpeta `datos` junto al ejecutable (se
 puede llevar en una USB); en macOS, en `~/.pyaventura`.

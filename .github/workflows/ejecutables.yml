@@ -23,7 +23,7 @@ jobs:
           - os: windows-latest
             archivo: dist/PyAventura-windows.exe
             probar: dist/PyAventura-windows.exe
-          - os: macos-latest
+          - os: macos-15-intel    # Intel: funciona en todos los Mac (en M1 o más nuevos, con Rosetta)
             archivo: dist/PyAventura-macos.zip
             probar: dist/PyAventura.app/Contents/MacOS/PyAventura
     runs-on: ${{ matrix.os }}
@@ -84,7 +84,7 @@ jobs:
 
           **Windows:** descarga `PyAventura-windows.exe` y ábrelo. Si Windows muestra «Windows protegió su PC», elige «Más información» → «Ejecutar de todas formas». El progreso se guarda en la carpeta `datos`, junto al ejecutable.
 
-          **macOS (Apple Silicon: M1 o más reciente):** descarga `PyAventura-macos.zip`, descomprímelo y abre PyAventura con clic derecho → «Abrir» la primera vez. El progreso se guarda en `~/.pyaventura`.
+          **macOS (Intel y Apple Silicon):** descarga `PyAventura-macos.zip`, descomprímelo y abre PyAventura con clic derecho → «Abrir» la primera vez. En Macs M1 o más recientes, macOS puede pedir instalar Rosetta la primera vez: acepta. El progreso se guarda en `~/.pyaventura`.
 
           Código bajo GPL v3 y contenido de los cursos bajo CC BY-SA 4.0.
           EOF
