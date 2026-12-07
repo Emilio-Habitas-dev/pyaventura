@@ -8,7 +8,8 @@ from ..config import SINTAXIS
 from ..retos_dibujo import EJEMPLO_GUIA, INICIAL, ORDENES, RETOS, TODAS_LAS_ORDENES
 from ..tortuga import PARECIDO_MINIMO, dibujar, similitud
 from .extras import _Base
-from .widgets import F, BarraProgreso, Boton, Consola, EditorCodigo, Tarjeta, boton_suave, etiqueta, mezclar, px
+from .widgets import (F, BarraProgreso, Boton, Consola, EditorCodigo, Tarjeta, boton_borrar, boton_suave, etiqueta,
+                      mezclar, px)
 
 XP_RETO = 15
 LIBRE = {"id": "libre", "titulo": "Lienzo libre", "enunciado": "Dibuja lo que quieras.", "solucion": "",
@@ -175,6 +176,7 @@ class PantallaDibujo(_Base):
         self.btn_pista = boton_suave(fila, "Pista", self._pista, fuente=F["peque_negrita"])
         self.btn_pista.pack(side="left")
         self.btn_solucion = boton_suave(fila, "Ver solución", self._solucion, fuente=F["peque_negrita"])
+        boton_borrar(fila, self.editor, lambda: (self.reto or {}).get("inicial", "")).pack(side="right")
         self.caja_entrada_marco = tk.Frame(izq, bg=C["fondo"])
         etiqueta(self.caja_entrada_marco, "Entrada para input() (una por línea):", "peque", fg=C["suave"]).pack(anchor="w")
         self.caja_entrada = tk.Text(self.caja_entrada_marco, height=2, width=30, font=F["mono_peque"], bd=0,

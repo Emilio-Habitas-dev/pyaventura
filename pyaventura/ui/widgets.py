@@ -114,6 +114,36 @@ def boton_suave(parent, texto, comando, **kw):
     return Boton(parent, texto, comando, color=C["primario_claro"], fg=C["primario"], **kw)
 
 
+def boton_borrar(parent, editor, inicial=""):
+    """«Borrar código»: deja el editor como al empezar (`inicial` puede ser una función).
+    Durante unos segundos el botón ofrece «Deshacer», por si fue sin querer."""
+    tarea = []
+
+    def volver():
+        tarea.clear()
+        if boton.winfo_exists():
+            boton.cambiar("Borrar código", comando=borrar)
+
+    def borrar():
+        anterior, nuevo = editor.obtener(), inicial() if callable(inicial) else inicial
+        if anterior == nuevo:
+            return
+        editor.poner(nuevo)
+        editor.enfocar()
+
+        def deshacer():
+            editor.poner(anterior)
+            if tarea:
+                boton.after_cancel(tarea.pop())
+            volver()
+
+        boton.cambiar("↶  Deshacer", comando=deshacer)
+        tarea.append(boton.after(6000, volver))
+
+    boton = boton_suave(parent, "Borrar código", borrar, fuente=F["peque_negrita"])
+    return boton
+
+
 class Tarjeta(tk.Frame):
     def __init__(self, parent, padding=16, borde=None, bg=None, **kw):
         borde, bg = borde or C["borde"], bg or C["tarjeta"]

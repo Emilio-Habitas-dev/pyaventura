@@ -195,6 +195,13 @@ que se quiera para mejorar la nota.
 
 ## Ayudas para aprender
 
+- **Guardar y continuar después:** en las lecciones y los proyectos, la app guarda el avance al
+  empezar cada pregunta (con el código que se estaba escribiendo). Si se cierra o se apaga la
+  computadora, al abrir el perfil se continúa en la misma pregunta. «Guardar y salir» guarda y
+  cierra la app; la ✕ sale sin guardar. Se apaga en **Ajustes → Guardar el avance de las
+  lecciones**. Los exámenes de salto y el desafío del día no se guardan a medias.
+- **Borrar código:** junto a cada editor; deja el código como al empezar y durante unos segundos
+  ofrece «Deshacer».
 - **Terminal en la Zona libre:** el programa corre como en Python: `input("¿Nombre? ")` muestra
   su pregunta y espera a que la persona escriba en la terminal y pulse Enter. Los datos del
   cuadro «Datos ya escritos» se usan primero. Lo que se ingresa aparece en amarillo, y el botón

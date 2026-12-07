@@ -17,7 +17,7 @@ from .pasoapaso import ventana_pasos
 from .texto_rico import TextoCodigo
 from ..tortuga import PARECIDO_MINIMO, dibujar, similitud
 from .widgets import (F, BarraProgreso, Boton, Consola, Desplazable, EditorCodigo, Tarjeta,
-                      bloque_codigo, boton_suave, dibujar_medalla, etiqueta, mezclar, px)
+                      bloque_codigo, boton_borrar, boton_suave, dibujar_medalla, etiqueta, mezclar, px)
 
 # Al equivocarse: frases que animan en vez de «Todavía no».
 REINTENTO = ["La salida no coincide"]
@@ -43,7 +43,7 @@ def _formato_tiempo(seg):
 
 
 class PantallaLeccion(tk.Frame):
-    def __init__(self, app, etapa, leccion, proyecto=False, salto=None, desafio=None):
+    def __init__(self, app, etapa, leccion, proyecto=False, salto=None, desafio=None, reanudar=None):
         super().__init__(app, bg=C["fondo"])
         self.app, self.etapa, self.leccion, self.proyecto = app, etapa, leccion, proyecto
         self.desafio = desafio  # desafío del día (un solo problema de razonamiento)
@@ -86,9 +86,68 @@ class PantallaLeccion(tk.Frame):
         self.modo = "responder"
         self.actual = None
         self._reloj = None
+        # Las lecciones y los proyectos se pueden dejar a medias y continuar después;
+        # los exámenes de salto y el desafío del día no (cambiaría la nota).
+        self.guardable = not (self.examen or self.desafio)
+        self._codigo_reanudar = None
+        if reanudar:
+            self._reanudar(reanudar)
         self._construir()
         self._siguiente()
+        if reanudar:
+            self._pie("neutro", "Continúas donde lo dejaste.")
         self._tic()
+
+    # ── guardar a medias y continuar ─────────────────────────────────────
+    def _estado(self):
+        """Lo necesario para continuar la lección más tarde desde esta misma pregunta."""
+        # Si la pregunta actual ya se respondió (o volvió a la cola tras un error), no se repite.
+        respondida = self.modo == "continuar" and self.actual["tipo"] != "info"
+        estado = {"seccion": self.etapa["id"], "leccion": self.leccion["id"] if self.leccion else None,
+                  "proyecto": self.proyecto, "cola": ([] if respondida else [self.indice]) + self.cola,
+                  "hechos": self.hechos, "errores": self.errores, "fallados": sorted(self.fallados),
+                  "anteriores": {str(k): v for k, v in self.anteriores.items()},
+                  "razon_ok": self.razon_ok, "codigo_ok": self.codigo_ok,
+                  "tiempo": round(time.monotonic() - self.inicio), "puntos_partes": self.puntos_partes,
+                  "codigo_previo": self.codigo_previo}
+        if not respondida and self.actual["tipo"] in ("programa", "dibujo"):
+            estado["codigo"] = self.editor.obtener()
+        return estado
+
+    def _guardar_estado(self, manual=False):
+        """manual: con «Guardar y salir» (se guarda aunque el guardado automático esté apagado)."""
+        p = self.app.perfil
+        if not self.guardable or not (manual or p["ajustes"].get("guardar_leccion", True)):
+            return
+        p["leccion_en_curso"] = dict(self._estado(), manual=manual)
+        progreso.guardar(p)
+
+    def _olvidar_estado(self):
+        if self.guardable and self.app.perfil.get("leccion_en_curso"):
+            self.app.perfil["leccion_en_curso"] = None
+            progreso.guardar(self.app.perfil)
+
+    def _reanudar(self, e):
+        validos = [i for i in e["cola"] if 0 <= i < self.total]
+        if not validos:
+            return
+        self.cola = validos
+        self.hechos, self.errores = e["hechos"], e["errores"]
+        self.fallados = set(e["fallados"])
+        self.anteriores = {int(k): v for k, v in e["anteriores"].items()}
+        self.razon_ok, self.codigo_ok = e["razon_ok"], e["codigo_ok"]
+        self.puntos_partes, self.codigo_previo = e["puntos_partes"], e["codigo_previo"]
+        self.inicio = time.monotonic() - e["tiempo"]
+        self._codigo_reanudar = e.get("codigo")
+
+    def _guardar_y_salir(self):
+        self._guardar_estado(manual=True)
+        self.app._cerrar()
+
+    def al_salir(self):
+        """La app se cierra (con la X de la ventana): se guarda la pregunta actual."""
+        if self.actual is not None:
+            self._guardar_estado()
 
     # ── estructura ───────────────────────────────────────────────────────
     def _construir(self):
@@ -97,6 +156,9 @@ class PantallaLeccion(tk.Frame):
         cerrar = etiqueta(cab, "✕", "subtitulo", fg=C["suave"], cursor="hand2")
         cerrar.pack(side="left")
         cerrar.bind("<Button-1>", lambda e=None: self._salir())
+        if self.guardable:
+            boton_suave(cab, "Guardar y salir", self._guardar_y_salir, fuente=F["peque_negrita"],
+                        padx=px(10), pady=px(4)).pack(side="left", padx=(px(12), px(0)))
         self.reloj = etiqueta(cab, "0:00", "negrita", fg=C["suave"])
         self.reloj.pack(side="right")
         self.barra = BarraProgreso(cab, alto=16, color=self.etapa["color"])
@@ -193,6 +255,7 @@ class PantallaLeccion(tk.Frame):
     def _salir(self):
         if messagebox.askyesno(APP_NOMBRE, "¿Salir? Se pierde el avance.",
                                parent=self):
+            self._olvidar_estado()
             self.app.ir_inicio()
 
     # ── flujo ────────────────────────────────────────────────────────────
@@ -218,6 +281,10 @@ class PantallaLeccion(tk.Frame):
         if self.indice in self.fallados:
             self._aviso_error_anterior()
         getattr(self, "_paso_" + self.actual["tipo"])(self.actual)
+        if self._codigo_reanudar is not None and self.actual["tipo"] in ("programa", "dibujo"):
+            self.editor.poner(self._codigo_reanudar)
+        self._codigo_reanudar = None
+        self._guardar_estado()   # al empezar cada pregunta
 
     def _aviso_error_anterior(self):
         """La pregunta vuelve después de un error: se marca y se recuerda qué respondió."""
@@ -524,6 +591,7 @@ class PantallaLeccion(tk.Frame):
             self.btn_pista = boton_suave(herramientas, "Pista (1 de 2)", self._pista, fuente=F["peque_negrita"])
             self.btn_pista.pack(side="left")
         self.btn_solucion = boton_suave(herramientas, "Ver solución", self._solucion, fuente=F["peque_negrita"])
+        boton_borrar(herramientas, self.editor, inicial).pack(side="right")
         entradas = [p["entrada"] for p in item["pruebas"] if p["entrada"]]
         self.caja_entrada = None
         if entradas:
@@ -583,6 +651,7 @@ class PantallaLeccion(tk.Frame):
             boton_suave(fila, "Pista", lambda: self._pie("neutro", "Pista", item["pista"]),
                         fuente=F["peque_negrita"]).pack(side="left", padx=px(6))
         self.btn_solucion = boton_suave(fila, "Ver solución", self._solucion, fuente=F["peque_negrita"])
+        boton_borrar(fila, self.editor, item["inicial"]).pack(side="right")
         self.caja_entrada = None
         if item["entradas"][0]:
             self.caja_entrada = tk.Text(izq, height=2, width=24, font=F["mono_peque"], bd=0, highlightthickness=1,
@@ -819,6 +888,7 @@ class PantallaLeccion(tk.Frame):
         if self._reloj:
             self.after_cancel(self._reloj)
             self._reloj = None
+        self._olvidar_estado()
         p = self.app.perfil
         tiempo = time.monotonic() - self.inicio
         nivel_antes = progreso.nivel_xp(p["xp"])[0]

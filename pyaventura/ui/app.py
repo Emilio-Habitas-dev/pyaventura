@@ -141,11 +141,11 @@ class App(tk.Tk):
         from .pantallas import PantallaInicio
         self.mostrar(PantallaInicio)
 
-    def ir_leccion(self, etapa, leccion):
+    def ir_leccion(self, etapa, leccion, reanudar=None):
         from .leccion import PantallaLeccion
-        if self._faltan_librerias(etapa, lambda: self.ir_leccion(etapa, leccion), omitible=True):
+        if self._faltan_librerias(etapa, lambda: self.ir_leccion(etapa, leccion, reanudar), omitible=True):
             return
-        self.mostrar(PantallaLeccion, etapa, leccion)
+        self.mostrar(PantallaLeccion, etapa, leccion, reanudar=reanudar)
 
     def preguntas_salto(self, i_destino):
         """Etapas que se saltarían y sus preguntas: 3 de cada etapa intermedia
@@ -188,11 +188,11 @@ class App(tk.Tk):
             return
         self.mostrar(PantallaRelampago, etapa)
 
-    def ir_proyecto(self, etapa):
+    def ir_proyecto(self, etapa, reanudar=None):
         from .leccion import PantallaLeccion
-        if self._faltan_librerias(etapa, lambda: self.ir_proyecto(etapa), omitible=True):
+        if self._faltan_librerias(etapa, lambda: self.ir_proyecto(etapa, reanudar), omitible=True):
             return
-        self.mostrar(PantallaLeccion, etapa, None, proyecto=True)
+        self.mostrar(PantallaLeccion, etapa, None, proyecto=True, reanudar=reanudar)
 
     def _faltan_librerias(self, etapa, continuar, omitible=False):
         """Las etapas de NumPy/Pandas piden instalar las librerías la primera vez.
@@ -220,6 +220,23 @@ class App(tk.Tk):
         self._entregar_diplomas_pendientes()
         self.guardar()
         self.ir_inicio()
+        self._continuar_leccion()
+
+    def _continuar_leccion(self):
+        """Si el perfil dejó una lección o un proyecto a medias, se abre en esa pregunta."""
+        from ..contenido import SECCIONES
+        e = self.perfil.get("leccion_en_curso")
+        if not e or not (e.get("manual") or self.perfil["ajustes"].get("guardar_leccion", True)):
+            return
+        etapa = next((s for s in SECCIONES if s["id"] == e["seccion"]), None)
+        leccion = next((l for l in etapa["lecciones"] if l["id"] == e["leccion"]), None) if etapa else None
+        if etapa and e["proyecto"]:
+            self.ir_proyecto(etapa, reanudar=e)
+        elif leccion:
+            self.ir_leccion(etapa, leccion, reanudar=e)
+        else:   # el contenido cambió en otra versión: ya no se puede continuar
+            self.perfil["leccion_en_curso"] = None
+            self.guardar()
 
     def _entregar_diplomas_pendientes(self):
         """Si una etapa ya está completa pero su diploma no existe (p. ej. proyectos

@@ -10,7 +10,7 @@ from ..contenido import ETAPAS, secciones_de
 from ..ejecutor import ejecutar, en_segundo_plano
 from .app import abrir_archivo, carpeta_inicio
 from .widgets import (F, BarraProgreso, Boton, Consola, Desplazable, EditorCodigo, Tarjeta,
-                      boton_suave, dibujar_medalla, escalar_canvas, etiqueta, fpt, mezclar, px)
+                      boton_borrar, boton_suave, dibujar_medalla, escalar_canvas, etiqueta, fpt, mezclar, px)
 
 
 class _Base(tk.Frame):
@@ -223,6 +223,7 @@ class PantallaZonaLibre(_Base):
             side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
         boton_suave(fila, "Exportar a .py", self._exportar, fuente=F["peque_negrita"]).pack(
             side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
+        boton_borrar(fila, self.editor).pack(side="right", anchor="n", pady=(px(4), px(0)))
         caja = tk.Frame(fila, bg=C["fondo"])
         caja.pack(side="left", padx=px(16))
         etiqueta(caja, "Datos ya escritos para input() (opcional, uno por línea):", "peque",
@@ -368,8 +369,11 @@ class PantallaAjustes(_Base):
         self.grande = tk.BooleanVar(value=aj.get("letra_grande", False))
         self.sonido = tk.BooleanVar(value=aj.get("sonido", True))
         self.oscuro = tk.BooleanVar(value=aj.get("oscuro", False))
+        self.guardar_leccion = tk.BooleanVar(value=aj.get("guardar_leccion", True))
         for var, texto, ayuda in (
                 (self.sonido, "Sonidos", ""),
+                (self.guardar_leccion, "Guardar el avance de las lecciones",
+                 "Si la app se cierra en medio de una lección, al abrir tu perfil sigues en la misma pregunta."),
                 (self.oscuro, "Modo oscuro", "Colores oscuros, más cómodos de noche."),
                 (self.ligero, "Modo ligero", "Sin animaciones. Ideal para computadoras lentas."),
                 (self.grande, "Letra grande", "Textos más grandes.")):
@@ -400,6 +404,7 @@ class PantallaAjustes(_Base):
         aj["ligero"] = self.ligero.get()
         aj["letra_grande"] = self.grande.get()
         aj["sonido"] = self.sonido.get()
+        aj["guardar_leccion"] = self.guardar_leccion.get()
         cambio_color = aj.get("oscuro", False) != self.oscuro.get()
         aj["oscuro"] = self.oscuro.get()
         self.app.aplicar_ajustes()
