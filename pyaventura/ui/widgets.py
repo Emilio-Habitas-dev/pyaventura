@@ -91,6 +91,8 @@ class Boton(tk.Label):
         self.bind("<Leave>", lambda e=None: self.activo and self.configure(bg=self.color))
 
     def _clic(self, _e=None):
+        if getattr(self.winfo_toplevel(), "cambiando", False):
+            return   # clic hecho mientras la app cambiaba de pantalla
         if self.activo and self.comando:
             sonido.reproducir("clic")
             self.comando()

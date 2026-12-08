@@ -121,6 +121,8 @@ class App(tk.Tk):
         self.bind("<Escape>", lambda e=None: self.pantalla_completa(False))
         self.perfil = None
         self.pantalla = None
+        self.cambiando = False          # ver mostrar()
+        self._cerrar_pendiente = False
         self.bind("<Return>", self._enter)
         self.bind("<KP_Enter>", self._enter)
         self.protocol("WM_DELETE_WINDOW", self._cerrar)
@@ -171,6 +173,8 @@ class App(tk.Tk):
     def mostrar(self, clase, *args, **kw):
         """Cambia de pantalla sin que se vea a medio dibujar: la nueva se arma debajo de la
         anterior (tapada por ella) y, cuando ya está completa, se quita la anterior."""
+        if self.cambiando:     # un clic hecho mientras se cambiaba de pantalla: se ignora
+            return
         anterior = self.pantalla
         nueva = clase(self, *args, **kw)
         if self.pantalla is not anterior:   # al armarse, la nueva ya llevó a otra pantalla
@@ -180,12 +184,22 @@ class App(tk.Tk):
         nueva.place(x=0, y=0, relwidth=1, relheight=1)
         if anterior is not None:
             nueva.lower(anterior)
-            self.update_idletasks()
-            self.update()                   # tamaños y dibujos de la nueva, todavía tapada
-            if self.pantalla is not nueva:  # mientras tanto se pidió otra pantalla
+            # Mientras se procesa lo pendiente, otros clics no cambian de pantalla y cerrar
+            # la ventana se deja para el final (antes, cerrar justo aquí daba un error).
+            self.cambiando = True
+            try:
+                self.update_idletasks()
+                self.update()               # tamaños y dibujos de la nueva, todavía tapada
+                anterior.destroy()
+                self.update()               # se dibuja de una vez lo que la anterior tapaba
+            finally:
+                self.cambiando = False
+            if self._cerrar_pendiente:
+                self._cerrar()
                 return
-            anterior.destroy()
-            self.update()                   # se dibuja de una vez lo que la anterior tapaba
+        al_mostrar = getattr(nueva, "al_mostrar", None)
+        if al_mostrar:
+            al_mostrar()
         if getattr(self, "_aviso", None) is not None and self._aviso.winfo_exists():
             self._aviso.lift()   # el aviso de gemas queda encima de la pantalla nueva
 
@@ -339,6 +353,9 @@ class App(tk.Tk):
             manejador()
 
     def _cerrar(self):
+        if self.cambiando:     # se está cambiando de pantalla: se cierra apenas termine
+            self._cerrar_pendiente = True
+            return
         al_salir = getattr(self.pantalla, "al_salir", None)
         if al_salir:
             al_salir()

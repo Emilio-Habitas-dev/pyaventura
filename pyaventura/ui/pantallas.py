@@ -164,11 +164,33 @@ class PantallaInicio(tk.Frame):
         self._saludo(cont)
         self._tarjeta_desafio(cont)
         self.after(400, self._premio_pendiente)
-        for gran in ETAPAS:  # 2 etapas, cada una con 5 secciones y su diploma
-            self._encabezado_etapa(cont, gran)
+        partes = []   # el mapa: cada etapa grande con su encabezado y sus secciones
+        for gran in ETAPAS:
+            partes.append(lambda g=gran: self._encabezado_etapa(cont, g))
             for seccion in secciones_de(gran):
-                self._tarjeta_etapa(cont, SECCIONES.index(seccion), seccion)
-        tk.Frame(cont, bg=C["fondo"], height=20).pack()
+                partes.append(lambda s=seccion: self._tarjeta_etapa(cont, SECCIONES.index(s), s))
+        partes.append(lambda: tk.Frame(cont, bg=C["fondo"], height=20).pack())
+        # Lo que se ve al abrir se arma ya; el resto del mapa se agrega de a una sección con
+        # la pantalla ya visible (armarlo todo junto dejaba la app sin responder ~1,5 s).
+        for armar in partes[:4]:
+            armar()
+        self._tarea_mapa = None
+        self._resto_mapa = partes[4:]
+
+    def al_mostrar(self):
+        """La app ya muestra la pantalla: recién ahora se agrega el resto del mapa."""
+        self._armar_resto(self._resto_mapa)
+
+    def _armar_resto(self, partes):
+        self._tarea_mapa = None
+        if partes:
+            partes[0]()
+            self._tarea_mapa = self.after(10, self._armar_resto, partes[1:])
+
+    def destroy(self):
+        if getattr(self, "_tarea_mapa", None):
+            self.after_cancel(self._tarea_mapa)
+        super().destroy()
 
     def _encabezado_etapa(self, cont, gran):
         """Encabezado de una etapa grande: progreso hacia su diploma."""
