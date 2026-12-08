@@ -424,20 +424,16 @@ class PantallaInicio(tk.Frame):
                      "peque", fg=C["suave"]).pack(anchor="w", pady=(px(10), px(0)))
         self._opcion_salto(dentro, i, etapa)
 
-        camino = tk.Frame(dentro, bg=C["tarjeta"])
-        camino.pack(fill="x", pady=(px(12), px(0)))
-        n = len(etapa["lecciones"])
-        for j in range(n + 2):
-            camino.columnconfigure(j, weight=1, uniform="nodos")
+        nodos = []   # (marca, título, subtítulo, estado, acción)
         siguiente_marcada = False
         for j, lec in enumerate(etapa["lecciones"]):
             hecha = progreso.leccion_completada(p, lec["id"])
             libre = progreso.leccion_desbloqueada(p, SECCIONES, i, j)
             actual = libre and not hecha and not siguiente_marcada
             siguiente_marcada |= actual
-            self._nodo(camino, j, str(j + 1), lec["titulo"], f"~{lec['minutos']} min",
-                       "hecha" if hecha else "actual" if actual else "libre" if libre else "bloqueada",
-                       color, (lambda l=lec: self.app.ir_leccion(etapa, l)) if libre else None)
+            nodos.append((str(j + 1), lec["titulo"], f"~{lec['minutos']} min",
+                          "hecha" if hecha else "actual" if actual else "libre" if libre else "bloqueada",
+                          (lambda l=lec: self.app.ir_leccion(etapa, l)) if libre else None))
         relampago_libre = progreso.relampago_desbloqueado(p, SECCIONES, i)
         reg = p["relampago"].get(etapa["id"])
         if reg and reg.get("por_salto"):
@@ -446,16 +442,17 @@ class PantallaInicio(tk.Frame):
             sub = f"{'★' * reg['estrellas']}{'☆' * (3 - reg['estrellas'])} · {reg['mejor']} pts"
         else:
             sub = "Con tiempo"
-        self._nodo(camino, n, "rayo", "Reto relámpago", sub,
-                   "relampago_ok" if reg else "actual" if relampago_libre else "bloqueada",
-                   color, (lambda: self.app.ir_relampago(etapa)) if relampago_libre else None)
+        nodos.append(("rayo", "Reto relámpago", sub,
+                      "relampago_ok" if reg else "actual" if relampago_libre else "bloqueada",
+                      (lambda: self.app.ir_relampago(etapa)) if relampago_libre else None))
         proyecto_libre = progreso.proyecto_desbloqueado(p, SECCIONES, i)
         aprobado = progreso.proyecto_aprobado(p, etapa["id"])
         nota = p["examenes"].get(etapa["id"], {}).get("mejor_nota", 0)
-        self._nodo(camino, n + 1, "★", f"Proyecto: {etapa['proyecto']['titulo']}",
-                   f"Mejor nota: {round(nota * 100)} %" if nota else "3 partes",
-                   "proyecto_ok" if aprobado else "actual" if proyecto_libre else "bloqueada",
-                   color, (lambda: self.app.ir_proyecto(etapa)) if proyecto_libre else None)
+        nodos.append(("★", f"Proyecto: {etapa['proyecto']['titulo']}",
+                      f"Mejor nota: {round(nota * 100)} %" if nota else "3 partes",
+                      "proyecto_ok" if aprobado else "actual" if proyecto_libre else "bloqueada",
+                      (lambda: self.app.ir_proyecto(etapa)) if proyecto_libre else None))
+        self._camino(dentro, nodos, color)
 
     def _opcion_salto(self, dentro, i, etapa):
         """«¿Ya sabes los temas anteriores? Salta hasta aquí»: el botón va en la sección
@@ -485,37 +482,63 @@ class PantallaInicio(tk.Frame):
         etiqueta(fila, f"{len(preguntas)} preguntas · aprobado: 75 %", "peque",
                  fg=C["suave"]).pack(side="left", padx=px(10))
 
-    def _nodo(self, parent, col, texto, titulo, sub, estado, color, comando):
-        caja = tk.Frame(parent, bg=C["tarjeta"])
-        caja.grid(row=0, column=col, sticky="n", padx=px(2))
-        tam = 58
-        cv = tk.Canvas(caja, width=px(tam + 8), height=px(tam + 8), bg=C["tarjeta"], highlightthickness=0)
-        cv.pack()
-        relleno = {"hecha": C["exito"], "proyecto_ok": C["amarillo"], "relampago_ok": C["naranja"], "actual": color,
-                   "libre": mezclar(color, "#FFFFFF", .35), "bloqueada": C["bloqueado"]}[estado]
-        if estado == "actual":
-            cv.create_oval(1, 1, tam + 7, tam + 7, outline=color, width=3)
-        cv.create_oval(5, 7, tam + 3, tam + 5, fill=mezclar(relleno, "#000000", .2), outline="")
-        cv.create_oval(5, 4, tam + 3, tam + 2, fill=relleno, outline="")
-        marca = "✓" if estado == "hecha" else texto
-        if marca == "rayo":  # rayo dibujado: sin depender de fuentes con emojis
-            cx, cy = tam / 2 + 4, tam / 2 + 3
-            cv.create_polygon(cx + 3, cy - 17, cx - 10, cy + 3, cx - 1, cy + 3, cx - 4, cy + 17,
-                              cx + 10, cy - 4, cx + 1, cy - 4, fill="#FFFFFF", outline="")
-        else:
-            cv.create_text(tam / 2 + 4, tam / 2 + 3, text=marca, fill="#FFFFFF",
-                           font=(F["_familia"], fpt(20 if marca != "★" else 22), "bold"))
-        escalar_canvas(cv)
-        etiqueta(caja, titulo, "peque_negrita", wraplength=125, justify="center",
-                 fg=C["texto"] if estado != "bloqueada" else C["suave"]).pack()
-        etiqueta(caja, sub, "peque", fg=C["suave"]).pack()
-        if comando:
-            def al_clic(_e):
-                sonido.reproducir("clic")
-                comando()
-            for w in (caja, cv) + tuple(caja.winfo_children()):
-                w.configure(cursor="hand2")
-                w.bind("<Button-1>", al_clic)
+    def _camino(self, parent, nodos, color):
+        """La fila de nodos de una sección (lecciones, reto y proyecto) dibujada en un solo
+        Canvas: con un widget por cada círculo y cada texto, la pantalla de inicio tenía
+        cientos de piezas y tardaba segundos en aparecer."""
+        cv = tk.Canvas(parent, bg=C["tarjeta"], highlightthickness=0, height=px(130))
+        cv.pack(fill="x", pady=(px(12), px(0)))
+        tam = px(58)
+
+        def dibujar(_e=None):
+            ancho = cv.winfo_width()
+            if ancho < 50:
+                return
+            cv.delete("all")
+            col, fondo = ancho / len(nodos), 0
+            for j, (marca, titulo, sub, estado, comando) in enumerate(nodos):
+                etq = f"nodo{j}"
+                x0, cx = col * j, col * (j + .5)
+                izq, arriba = cx - tam / 2, px(5)
+                relleno = {"hecha": C["exito"], "proyecto_ok": C["amarillo"], "relampago_ok": C["naranja"],
+                           "actual": color, "libre": mezclar(color, "#FFFFFF", .35),
+                           "bloqueada": C["bloqueado"]}[estado]
+                zona = cv.create_rectangle(x0, 0, x0 + col, 1, fill=C["tarjeta"], outline="", tags=etq)
+                if estado == "actual":
+                    cv.create_oval(izq - px(4), arriba - px(4), izq + tam + px(4), arriba + tam + px(4),
+                                   outline=color, width=px(3), tags=etq)
+                cv.create_oval(izq, arriba + px(3), izq + tam, arriba + tam + px(3),
+                               fill=mezclar(relleno, "#000000", .2), outline="", tags=etq)
+                cv.create_oval(izq, arriba, izq + tam, arriba + tam, fill=relleno, outline="", tags=etq)
+                cy = arriba + tam / 2
+                if estado == "hecha":
+                    marca = "✓"
+                if marca == "rayo":   # rayo dibujado: sin depender de fuentes con emojis
+                    s = px(1)
+                    cv.create_polygon(cx + 3 * s, cy - 17 * s, cx - 10 * s, cy + 3 * s, cx - s, cy + 3 * s,
+                                      cx - 4 * s, cy + 17 * s, cx + 10 * s, cy - 4 * s, cx + s, cy - 4 * s,
+                                      fill="#FFFFFF", outline="", tags=etq)
+                else:
+                    cv.create_text(cx, cy, text=marca, fill="#FFFFFF", tags=etq,
+                                   font=(F["_familia"], fpt(20 if marca != "★" else 22), "bold"))
+                t1 = cv.create_text(cx, arriba + tam + px(8), text=titulo, anchor="n", justify="center",
+                                    width=min(col - px(6), px(125)), font=F["peque_negrita"], tags=etq,
+                                    fill=C["texto"] if estado != "bloqueada" else C["suave"])
+                t2 = cv.create_text(cx, cv.bbox(t1)[3] + px(1), text=sub, anchor="n", justify="center",
+                                    width=col - px(6), font=F["peque"], fill=C["suave"], tags=etq)
+                abajo = cv.bbox(t2)[3]
+                cv.coords(zona, x0, 0, x0 + col, abajo)
+                fondo = max(fondo, abajo)
+                if comando:
+                    def al_clic(_e, comando=comando):
+                        sonido.reproducir("clic")
+                        comando()
+                    cv.tag_bind(etq, "<Button-1>", al_clic)
+                    cv.tag_bind(etq, "<Enter>", lambda _e: cv.configure(cursor="hand2"))
+                    cv.tag_bind(etq, "<Leave>", lambda _e: cv.configure(cursor=""))
+            cv.configure(height=fondo + px(4))
+
+        cv.bind("<Configure>", dibujar)
 
     def al_enter(self):
         sig = self._siguiente_leccion()

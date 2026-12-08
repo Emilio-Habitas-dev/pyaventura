@@ -169,10 +169,23 @@ class App(tk.Tk):
 
     # ── navegación ───────────────────────────────────────────────────────
     def mostrar(self, clase, *args, **kw):
-        if self.pantalla is not None:
-            self.pantalla.destroy()
-        self.pantalla = clase(self, *args, **kw)
-        self.pantalla.pack(fill="both", expand=True)
+        """Cambia de pantalla sin que se vea a medio dibujar: la nueva se arma debajo de la
+        anterior (tapada por ella) y, cuando ya está completa, se quita la anterior."""
+        anterior = self.pantalla
+        nueva = clase(self, *args, **kw)
+        if self.pantalla is not anterior:   # al armarse, la nueva ya llevó a otra pantalla
+            nueva.destroy()
+            return
+        self.pantalla = nueva
+        nueva.place(x=0, y=0, relwidth=1, relheight=1)
+        if anterior is not None:
+            nueva.lower(anterior)
+            self.update_idletasks()
+            self.update()                   # tamaños y dibujos de la nueva, todavía tapada
+            if self.pantalla is not nueva:  # mientras tanto se pidió otra pantalla
+                return
+            anterior.destroy()
+            self.update()                   # se dibuja de una vez lo que la anterior tapaba
         if getattr(self, "_aviso", None) is not None and self._aviso.winfo_exists():
             self._aviso.lift()   # el aviso de gemas queda encima de la pantalla nueva
 

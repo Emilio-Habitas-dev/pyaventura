@@ -328,6 +328,14 @@ Si el archivo falta o tiene un error, la app usa una llama de reemplazo y sigue 
 - Si la carpeta de la app no permite escribir, se usa `~/.pyaventura/`.
 - Para guardar en otra carpeta (por ejemplo una carpeta de red del colegio), define la
   variable de entorno `PYAVENTURA_DATOS`.
+- **Llevar el progreso a otra computadora:** en **Ajustes → Exportar mi progreso** se crea un
+  archivo `.pyaventura` con el perfil y sus diplomas. En la otra computadora se abre con
+  **Importar progreso** (o **Importar un perfil** en la pantalla de perfiles). Si el perfil ya
+  existe, la app pregunta y deja el anterior en «Perfiles borrados» durante 14 días.
+- **Protección de la computadora:** los programas de los estudiantes corren en su carpeta de
+  práctica (`datos/practica/`). Ahí pueden crear, cambiar y borrar archivos (como piden las
+  lecciones de archivos); fuera de ella solo pueden leer, y no pueden ejecutar otros programas
+  (`os.system`, `subprocess`). Lo vigila un *audit hook* de Python que el código no puede quitar.
 
 ## Para docentes / desarrolladores
 
