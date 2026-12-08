@@ -17,13 +17,13 @@ def _lecciones(p):
 
 
 LOGROS = [
-    {"id": "racha", "nombre": "Llama Eterna", "simbolo": "R",
+    {"id": "racha", "nombre": "Llama Eterna", "simbolo": "llama",
      "texto": "Mantén una racha de {n} días seguidos",
      "umbrales": [3, 7, 14, 30, 60], "valor": lambda p: p["racha"]["maxima"]},
-    {"id": "lecciones", "nombre": "Estudiante Estrella", "simbolo": "L",
+    {"id": "lecciones", "nombre": "Estudiante Estrella", "simbolo": "libro",
      "texto": "Completa {n} lecciones distintas",
      "umbrales": [1, 15, 40, 70, 100], "valor": _lecciones},
-    {"id": "razonamiento", "nombre": "Mente Brillante", "simbolo": "?",
+    {"id": "razonamiento", "nombre": "Mente Brillante", "simbolo": "foco",
      "texto": "Resuelve {n} problemas de razonamiento",
      "umbrales": [3, 10, 20, 35, 50], "valor": lambda p: p["stats"]["razonamiento"]},
     {"id": "codigo", "nombre": "Manos al Código", "simbolo": "</>",

@@ -481,8 +481,49 @@ def dibujar_medalla(canvas, cx, cy, r, color, simbolo, apagada=False):
                           cx + r * .7, cy + r * 1.1, fill=mezclar(color, "#000000", .25), outline="")
     canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=mezclar(color, "#FFFFFF", .35), outline="")
     canvas.create_oval(cx - r * .8, cy - r * .8, cx + r * .8, cy + r * .8, fill=color, outline="")
+    if simbolo in _ICONOS_MEDALLA:
+        _ICONOS_MEDALLA[simbolo](canvas, cx, cy, r * 0.5, color)
+        return
     tam = max(8, int(r * (0.75 if len(simbolo) <= 1 else 0.5 if len(simbolo) == 2 else 0.42)))
     canvas.create_text(cx, cy, text=simbolo, fill="#FFFFFF", font=(F["_familia"], tam, "bold"))
+
+
+# Íconos dibujados dentro de las medallas (en vez de una letra). `s` es la mitad del
+# tamaño del ícono; las coordenadas van de -1 a 1 alrededor del centro.
+def _puntos(cx, cy, s, pares):
+    return [v for x, y in pares for v in (cx + x * s, cy + y * s)]
+
+
+def _icono_llama(cv, cx, cy, s, color):
+    # Punta inclinada y una lengua de fuego a la izquierda: así no parece una gota.
+    cv.create_polygon(_puntos(cx, cy, s, [(.12, -1.1), (.2, -.75), (.55, -.4), (.72, .05), (.66, .5), (.38, .86),
+                                          (0, .96), (-.4, .86), (-.68, .5), (-.72, .02), (-.55, -.45), (-.45, -.1),
+                                          (-.25, -.3), (-.12, -.7)]),
+                      smooth=True, fill="#FFFFFF", outline="")
+    cv.create_polygon(_puntos(cx, cy, s, [(.05, -.12), (.3, .25), (.32, .6), (0, .82), (-.32, .6), (-.22, .3),
+                                          (-.08, .2)]),
+                      smooth=True, fill=color, outline="")
+
+
+def _icono_libro(cv, cx, cy, s, color):
+    for lado in (-1, 1):
+        cv.create_polygon(_puntos(cx, cy, s, [(.06 * lado, -.5), (.95 * lado, -.68), (.95 * lado, .55),
+                                              (.06 * lado, .72)]), fill="#FFFFFF", outline="")
+        for y in (-.28, 0, .28):      # renglones
+            cv.create_line(_puntos(cx, cy, s, [(.24 * lado, y - .02), (.76 * lado, y - .1)]),
+                           fill=color, width=max(1, int(s * .1)))
+
+
+def _icono_foco(cv, cx, cy, s, color):
+    cv.create_oval(cx - .62 * s, cy - 1.0 * s, cx + .62 * s, cy + .24 * s, fill="#FFFFFF", outline="")
+    cv.create_polygon(_puntos(cx, cy, s, [(-.36, .05), (.36, .05), (.27, .5), (-.27, .5)]), fill="#FFFFFF", outline="")
+    cv.create_line(_puntos(cx, cy, s, [(-.2, -.25), (-.08, -.48), (.08, -.25), (.2, -.48)]),
+                   fill=color, width=max(1, int(s * .12)))
+    for y in (.6, .76):           # rosca
+        cv.create_rectangle(cx - .26 * s, cy + y * s, cx + .26 * s, cy + (y + .1) * s, fill="#FFFFFF", outline="")
+
+
+_ICONOS_MEDALLA = {"llama": _icono_llama, "libro": _icono_libro, "foco": _icono_foco}
 
 
 # Animaciones de avatar (se compran en la tienda). Cada una es una lista de cuadros:
