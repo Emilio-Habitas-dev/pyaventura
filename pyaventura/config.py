@@ -38,6 +38,7 @@ DATOS = _carpeta_datos()
 PERFILES = DATOS / "perfiles"
 CERTIFICADOS = DATOS / "certificados"
 LIBRERIAS = DATOS / "librerias"   # NumPy y Pandas se instalan aquí (etapas 6 y 7)
+PRACTICA = DATOS / "practica"     # la única carpeta donde los programas pueden crear y borrar archivos
 PERFILES.mkdir(exist_ok=True)
 CERTIFICADOS.mkdir(exist_ok=True)
 

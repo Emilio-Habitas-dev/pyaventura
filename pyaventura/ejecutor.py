@@ -10,11 +10,10 @@ import queue
 import re
 import subprocess
 import sys
-import tempfile
 import threading
 from dataclasses import dataclass
 
-from .config import LIBRERIAS, TIEMPO_MAX_DATOS, TIEMPO_MAX_PROGRAMA
+from .config import LIBRERIAS, PRACTICA, TIEMPO_MAX_DATOS, TIEMPO_MAX_PROGRAMA
 
 _ENVOLTORIO = r'''
 import sys, builtins, traceback
@@ -75,6 +74,8 @@ ERRORES_AMIGABLES = {
     "KeyError": "Esa clave no existe en el diccionario.",
     "AttributeError": "Ese dato no tiene esa función o método. Revisa cómo lo escribiste.",
     "ModuleNotFoundError": "Esa librería no está instalada. NumPy y Pandas se instalan desde la Sección 6.",
+    "PermissionError": "Por seguridad, tu programa solo puede crear, cambiar o borrar archivos en su carpeta de "
+                       "práctica, y no puede ejecutar otros programas.",
     "EOFError": "Tu programa usó input() más veces de las que había datos.",
     "RecursionError": "Una función se llamó a sí misma demasiadas veces.",
     "Demasiados trazos": "El dibujo tiene demasiados trazos. ¿Hay un bucle que nunca termina?",
@@ -112,6 +113,57 @@ _UTF8 = ("import sys as _s\n"
          "for _f in (_s.stdin, _s.stdout, _s.stderr):\n"
          "    _f.reconfigure(encoding='utf-8', errors='replace')\n")
 
+# Protección de la computadora: el programa del estudiante corre en su carpeta de práctica.
+# Ahí puede crear, cambiar y borrar archivos; fuera de ella solo puede leer, y no puede
+# ejecutar otros programas. Lo vigila un «audit hook» de Python: se consulta antes de cada
+# operación y el código del estudiante no lo puede quitar.
+_PROTECCION = r'''
+import os as _os, sys as _sy
+_sy.dont_write_bytecode = True
+_PRACTICA = _os.path.normcase(_os.path.realpath(_os.environ.get("PYAVENTURA_PRACTICA") or _os.getcwd()))
+
+def _dentro(ruta):
+    try:
+        r = _os.path.normcase(_os.path.realpath(_os.fsdecode(_os.fspath(ruta))))
+    except Exception:
+        return False
+    return r == _PRACTICA or r.startswith(_PRACTICA + _os.sep)
+
+_CAMBIAN = {"os.remove", "os.rmdir", "os.rename", "os.replace", "os.mkdir", "os.truncate", "os.chmod",
+            "os.chown", "os.link", "os.symlink", "os.utime", "shutil.rmtree", "os.setxattr",
+            "os.removexattr", "shutil.chown"}
+_EJECUTAN = ("os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "os.kill",
+             "os.killpg", "subprocess.Popen", "pty.spawn", "os.startfile", "winreg.")
+_ESCRIBE = _os.O_WRONLY | _os.O_RDWR | _os.O_CREAT | _os.O_TRUNC | getattr(_os, "O_APPEND", 0)
+
+def _vigilar(evento, args):
+    if evento == "open":
+        ruta, banderas = args[0], args[2] if len(args) > 2 else 0
+        modo = args[1] if len(args) > 1 else None
+        escribe = (isinstance(modo, str) and any(c in modo for c in "wax+")) or (
+            isinstance(banderas, int) and banderas & _ESCRIBE)
+        if escribe and not isinstance(ruta, int) and not _dentro(ruta):
+            raise PermissionError("tu programa no puede escribir archivos fuera de su carpeta de práctica")
+    elif evento in _CAMBIAN:
+        rutas = [a for a in args[:2] if isinstance(a, (str, bytes, _os.PathLike))]
+        if not all(_dentro(r) for r in rutas):
+            raise PermissionError("tu programa no puede borrar ni cambiar archivos fuera de su carpeta de práctica")
+    elif evento.startswith(_EJECUTAN):
+        raise PermissionError("tu programa no puede ejecutar otros programas")
+
+_sy.addaudithook(_vigilar)
+del _vigilar
+'''
+
+
+def _entorno():
+    """Variables para el proceso del estudiante: su carpeta de práctica (también como
+    carpeta temporal, para que tempfile funcione dentro de ella)."""
+    PRACTICA.mkdir(parents=True, exist_ok=True)
+    carpeta = str(PRACTICA)
+    return dict(os.environ, PYTHONIOENCODING="utf-8", PYAVENTURA_PRACTICA=carpeta,
+                TMPDIR=carpeta, TEMP=carpeta, TMP=carpeta)
+
 
 def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extra_tiempo: float = 0) -> Resultado:
     """`envoltorio` permite otros modos (paso a paso, dibujo): deben escribir en stderr
@@ -121,15 +173,15 @@ def ejecutar(codigo: str, entrada: str = "", envoltorio: str = _ENVOLTORIO, extr
     extra = {}
     if os.name == "nt":
         extra["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
-    entorno = dict(os.environ, PYTHONIOENCODING="utf-8")
+    entorno = _entorno()
     usa_datos = re.search(r"\b(numpy|pandas)\b", codigo) is not None
     limite = (TIEMPO_MAX_DATOS if usa_datos else TIEMPO_MAX_PROGRAMA) + extra_tiempo
     try:
         proc = subprocess.run(
-            [sys.executable, "-I", "-c", _UTF8 + envoltorio, codigo, str(LIBRERIAS)],
+            [sys.executable, "-I", "-c", _UTF8 + _PROTECCION + envoltorio, codigo, str(LIBRERIAS)],
             input=entrada, capture_output=True, text=True, encoding="utf-8",
             errors="replace", timeout=limite,
-            cwd=tempfile.gettempdir(), env=entorno, **extra)
+            cwd=str(PRACTICA), env=entorno, **extra)
     except subprocess.TimeoutExpired as e:
         salida = e.stdout.decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
         return Resultado(salida=salida[-3000:], error="TiempoAgotado", detalle=str(int(limite)))
@@ -178,9 +230,9 @@ class ProgramaTerminal:
     def __init__(self, codigo, entrada=""):
         extra = {"creationflags": 0x08000000} if os.name == "nt" else {}
         self.proc = subprocess.Popen(
-            [sys.executable, "-I", "-c", _UTF8 + _ENVOLTORIO_TERMINAL, codigo, str(LIBRERIAS)],
+            [sys.executable, "-I", "-c", _UTF8 + _PROTECCION + _ENVOLTORIO_TERMINAL, codigo, str(LIBRERIAS)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            cwd=tempfile.gettempdir(), **extra)
+            cwd=str(PRACTICA), env=_entorno(), **extra)
         self._cola = queue.Queue()
         self._errores = []
         self._fin = threading.Event()
