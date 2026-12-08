@@ -239,8 +239,13 @@ def cargar_visor(contenedor, codigo, entrada="", bg=None, al_listo=None):
 
 
 def ventana_pasos(parent, codigo, entrada="", titulo="Paso a paso"):
-    """Abre una ventana con el visor. Flechas ← → para moverse."""
+    """Abre una ventana con el visor. Flechas ← → para moverse. Hay una sola a la vez:
+    abrir otra cierra la anterior."""
+    from .widgets import ATAJOS, VENTANA_PASOS
+    if VENTANA_PASOS[0] is not None and VENTANA_PASOS[0].winfo_exists():
+        VENTANA_PASOS[0].destroy()
     win = tk.Toplevel(parent)
+    VENTANA_PASOS[0] = win
     win.title(titulo)
     win.configure(bg=C["fondo"])
     win.transient(parent.winfo_toplevel())
@@ -256,5 +261,7 @@ def ventana_pasos(parent, codigo, entrada="", titulo="Paso a paso"):
 
     cargar_visor(cuerpo, codigo, entrada)
     win.bind("<Escape>", lambda e=None: win.destroy())
+    for tecla in ("<Control-p>", "<Control-P>"):   # el mismo atajo que la abrió, la cierra
+        win.bind(tecla, lambda e=None: (win.destroy(), "break")[1] if ATAJOS[0] else None)
     win.focus_set()
     return win

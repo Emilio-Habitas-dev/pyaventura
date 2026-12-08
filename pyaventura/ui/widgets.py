@@ -158,6 +158,7 @@ def boton_borrar(parent, editor, inicial=""):
 
 # ── Atajos de teclado del editor y ayudas al pasar el mouse ──────────────
 ATAJOS = [True]           # se apagan en Ajustes (app.aplicar_ajustes)
+VENTANA_PASOS = [None]    # la ventana de paso a paso abierta (pasoapaso.ventana_pasos)
 
 
 def atajos_editor(editor, ejecutar=None, pasos=None, borrar=None):
@@ -175,13 +176,20 @@ def atajos_editor(editor, ejecutar=None, pasos=None, borrar=None):
     def pulsar(boton):
         return (lambda: boton.activo and boton._clic()) if boton else None
 
+    def alternar_pasos():
+        """Ctrl+P abre el paso a paso; si ya está abierto, lo cierra."""
+        if VENTANA_PASOS[0] is not None and VENTANA_PASOS[0].winfo_exists():
+            VENTANA_PASOS[0].destroy()
+        else:
+            pulsar(pasos)()
+
     def deshacer(_e=None):
         if ATAJOS[0] and borrar is not None and borrar.deshacer():
             return "break"
         return None
 
     for teclas, manejar in ((("<Control-e>", "<Control-E>"), accion(pulsar(ejecutar))),
-                            (("<Control-p>", "<Control-P>"), accion(pulsar(pasos))),
+                            (("<Control-p>", "<Control-P>"), accion(alternar_pasos if pasos else None)),
                             (("<Control-Delete>", "<Control-KP_Delete>"), accion(borrar.borrar if borrar else None)),
                             (("<Control-z>", "<Control-Z>"), deshacer)):
         for tecla in teclas:
