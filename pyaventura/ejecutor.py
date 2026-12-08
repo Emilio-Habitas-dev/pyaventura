@@ -120,6 +120,15 @@ _UTF8 = ("import sys as _s\n"
 _PROTECCION = r'''
 import os as _os, sys as _sy
 _sy.dont_write_bytecode = True
+# NumPy y Pandas se cargan antes de activar la vigilancia: al cargarse, en Windows consultan
+# el sistema (versión, registro) y eso no es código del estudiante.
+_sy.path.insert(0, _sy.argv[2])
+for _m in ("numpy", "pandas"):
+    if _m in _sy.argv[1]:
+        try:
+            __import__(_m)
+        except Exception:
+            pass
 _PRACTICA = _os.path.normcase(_os.path.realpath(_os.environ.get("PYAVENTURA_PRACTICA") or _os.getcwd()))
 
 def _dentro(ruta):
@@ -133,7 +142,10 @@ _CAMBIAN = {"os.remove", "os.rmdir", "os.rename", "os.replace", "os.mkdir", "os.
             "os.chown", "os.link", "os.symlink", "os.utime", "shutil.rmtree", "os.setxattr",
             "os.removexattr", "shutil.chown"}
 _EJECUTAN = ("os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty", "os.kill",
-             "os.killpg", "subprocess.Popen", "pty.spawn", "os.startfile", "winreg.")
+             "os.killpg", "subprocess.Popen", "pty.spawn", "os.startfile")
+# Registro de Windows: leerlo está permitido; cambiarlo, no.
+_REGISTRO = {"winreg.CreateKey", "winreg.DeleteKey", "winreg.DeleteValue", "winreg.SetValue", "winreg.SaveKey",
+             "winreg.LoadKey", "winreg.ConnectRegistry"}
 _ESCRIBE = _os.O_WRONLY | _os.O_RDWR | _os.O_CREAT | _os.O_TRUNC | getattr(_os, "O_APPEND", 0)
 
 def _vigilar(evento, args):
@@ -150,6 +162,8 @@ def _vigilar(evento, args):
             raise PermissionError("tu programa no puede borrar ni cambiar archivos fuera de su carpeta de práctica")
     elif evento.startswith(_EJECUTAN):
         raise PermissionError("tu programa no puede ejecutar otros programas")
+    elif evento in _REGISTRO:
+        raise PermissionError("tu programa no puede cambiar la configuración de la computadora")
 
 _sy.addaudithook(_vigilar)
 del _vigilar
