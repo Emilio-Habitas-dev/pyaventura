@@ -25,7 +25,7 @@ def _plantilla():
         "stats": {"razonamiento": 0, "codigo": 0, "perfectas": 0, "rapidas": 0, "desafios": 0},
         "logros": {},          # logro -> nivel alcanzado (0-5)
         "ajustes": {"ligero": False, "letra_grande": False, "sonido": True, "oscuro": False,
-                    "guardar_leccion": True},
+                    "guardar_leccion": True, "atajos": True},
         "leccion_en_curso": None,   # lección o proyecto a medias para continuar (ver leccion.py)
         "zona_libre": 'print("¡Hola desde la zona libre!")\n',
         "xp_semana": {"semana": "", "xp": 0},      # para el ranking semanal

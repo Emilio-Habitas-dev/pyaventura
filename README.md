@@ -202,6 +202,10 @@ que se quiera para mejorar la nota.
   lecciones**. Los exámenes de salto y el desafío del día no se guardan a medias.
 - **Borrar código:** junto a cada editor; deja el código como al empezar y durante unos segundos
   ofrece «Deshacer».
+- **Atajos de teclado en el editor:** **Ctrl+E** ejecuta (o dibuja), **Ctrl+P** abre el paso a
+  paso, **Ctrl+Supr** borra el código y **Ctrl+Z**, justo después, lo recupera (si no, deshace
+  como siempre). No aparecen escritos en la pantalla: al dejar el mouse sobre un botón se ve una
+  ayuda breve con su atajo. Se apagan en **Ajustes → Atajos de teclado en el editor**.
 - **Terminal en la Zona libre:** el programa corre como en Python: `input("¿Nombre? ")` muestra
   su pregunta y espera a que la persona escriba en la terminal y pulse Enter. Los datos del
   cuadro «Datos ya escritos» se usan primero. Lo que se ingresa aparece en amarillo, y el botón

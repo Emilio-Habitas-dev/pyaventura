@@ -116,32 +116,117 @@ def boton_suave(parent, texto, comando, **kw):
 
 def boton_borrar(parent, editor, inicial=""):
     """«Borrar código»: deja el editor como al empezar (`inicial` puede ser una función).
-    Durante unos segundos el botón ofrece «Deshacer», por si fue sin querer."""
-    tarea = []
+    Durante unos segundos el botón ofrece «Deshacer», por si fue sin querer.
+    boton.borrar() y boton.deshacer() sirven también para los atajos de teclado."""
+    tarea, anterior = [], []
 
     def volver():
         tarea.clear()
+        anterior.clear()
         if boton.winfo_exists():
             boton.cambiar("Borrar código", comando=borrar)
 
     def borrar():
-        anterior, nuevo = editor.obtener(), inicial() if callable(inicial) else inicial
-        if anterior == nuevo:
+        actual, nuevo = editor.obtener(), inicial() if callable(inicial) else inicial
+        if actual == nuevo:
             return
         editor.poner(nuevo)
         editor.enfocar()
-
-        def deshacer():
-            editor.poner(anterior)
-            if tarea:
-                boton.after_cancel(tarea.pop())
-            volver()
-
+        if tarea:
+            boton.after_cancel(tarea.pop())
+        anterior[:] = [actual]
         boton.cambiar("↶  Deshacer", comando=deshacer)
         tarea.append(boton.after(6000, volver))
 
+    def deshacer():
+        """Devuelve el código borrado. False si no había nada que deshacer."""
+        if not anterior:
+            return False
+        editor.poner(anterior[0])
+        editor.enfocar()
+        if tarea:
+            boton.after_cancel(tarea.pop())
+        volver()
+        return True
+
     boton = boton_suave(parent, "Borrar código", borrar, fuente=F["peque_negrita"])
+    boton.borrar, boton.deshacer = borrar, deshacer
+    ayuda(boton, lambda: ("Recupera el código borrado", "Ctrl+Z") if anterior
+          else ("Deja el código como al empezar", "Ctrl+Supr"))
     return boton
+
+
+# ── Atajos de teclado del editor y ayudas al pasar el mouse ──────────────
+ATAJOS = [True]           # se apagan en Ajustes (app.aplicar_ajustes)
+
+
+def atajos_editor(editor, ejecutar=None, pasos=None, borrar=None):
+    """Ctrl+E ejecuta, Ctrl+P abre el paso a paso, Ctrl+Supr borra el código y Ctrl+Z,
+    justo después de borrarlo, lo recupera (si no, Ctrl+Z deshace como siempre).
+    ejecutar/pasos: botones; borrar: el de boton_borrar."""
+    def accion(funcion):
+        def manejar(_e=None):
+            if not ATAJOS[0] or funcion is None:
+                return None
+            funcion()
+            return "break"
+        return manejar
+
+    def pulsar(boton):
+        return (lambda: boton.activo and boton._clic()) if boton else None
+
+    def deshacer(_e=None):
+        if ATAJOS[0] and borrar is not None and borrar.deshacer():
+            return "break"
+        return None
+
+    for teclas, manejar in ((("<Control-e>", "<Control-E>"), accion(pulsar(ejecutar))),
+                            (("<Control-p>", "<Control-P>"), accion(pulsar(pasos))),
+                            (("<Control-Delete>", "<Control-KP_Delete>"), accion(borrar.borrar if borrar else None)),
+                            (("<Control-z>", "<Control-Z>"), deshacer)):
+        for tecla in teclas:
+            editor.texto.bind(tecla, manejar)
+
+
+def ayuda(widget, texto):
+    """Al dejar el mouse sobre `widget` aparece una ayuda breve. `texto` es un texto o
+    (descripción, atajo), o una función que devuelve uno de los dos. El atajo solo se
+    muestra si los atajos de teclado están activados."""
+    estado = {"tarea": None, "ventana": None}
+
+    def mostrar():
+        estado["tarea"] = None
+        valor = texto() if callable(texto) else texto
+        descripcion, atajo = valor if isinstance(valor, tuple) else (valor, None)
+        if atajo and ATAJOS[0]:
+            descripcion = f"{descripcion} · {atajo}"
+        v = tk.Toplevel(widget)
+        v.wm_overrideredirect(True)
+        v.attributes("-topmost", True)
+        tk.Label(v, text=descripcion, font=F["peque"], bg=C["texto"], fg=C["fondo"],
+                 padx=px(8), pady=px(4)).pack()
+        v.update_idletasks()
+        x = widget.winfo_rootx() + (widget.winfo_width() - v.winfo_width()) // 2
+        y = widget.winfo_rooty() + widget.winfo_height() + px(6)
+        v.geometry(f"+{max(0, x)}+{y}")
+        estado["ventana"] = v
+
+    def entrar(_e=None):
+        ocultar()
+        estado["tarea"] = widget.after(500, mostrar)
+
+    def ocultar(_e=None):
+        if estado["tarea"]:
+            widget.after_cancel(estado["tarea"])
+            estado["tarea"] = None
+        if estado["ventana"]:
+            estado["ventana"].destroy()
+            estado["ventana"] = None
+
+    widget.bind("<Enter>", entrar, add="+")
+    widget.bind("<Leave>", ocultar, add="+")
+    widget.bind("<ButtonPress>", ocultar, add="+")
+    widget.bind("<Destroy>", ocultar, add="+")
 
 
 class Tarjeta(tk.Frame):

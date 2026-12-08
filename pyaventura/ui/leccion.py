@@ -17,7 +17,8 @@ from .pasoapaso import ventana_pasos
 from .texto_rico import TextoCodigo
 from ..tortuga import PARECIDO_MINIMO, dibujar, similitud
 from .widgets import (F, BarraProgreso, Boton, Consola, Desplazable, EditorCodigo, Tarjeta,
-                      bloque_codigo, boton_borrar, boton_suave, dibujar_medalla, etiqueta, mezclar, px)
+                      atajos_editor, ayuda, bloque_codigo, boton_borrar, boton_suave, dibujar_medalla, etiqueta,
+                      mezclar, px)
 
 # Al equivocarse: frases que animan en vez de «Todavía no».
 REINTENTO = ["La salida no coincide"]
@@ -584,14 +585,18 @@ class PantallaLeccion(tk.Frame):
         herramientas.pack(fill="x")
         self.btn_ejecutar = boton_suave(herramientas, "▶  Ejecutar", self._probar, fuente=F["peque_negrita"])
         self.btn_ejecutar.pack(side="left")
-        boton_suave(herramientas, "Paso a paso", self._paso_a_paso, fuente=F["peque_negrita"]).pack(
-            side="left", padx=px(6))
+        btn_pasos = boton_suave(herramientas, "Paso a paso", self._paso_a_paso, fuente=F["peque_negrita"])
+        btn_pasos.pack(side="left", padx=px(6))
         self.btn_pista = None
         if not self.examen:
             self.btn_pista = boton_suave(herramientas, "Pista (1 de 2)", self._pista, fuente=F["peque_negrita"])
             self.btn_pista.pack(side="left")
         self.btn_solucion = boton_suave(herramientas, "Ver solución", self._solucion, fuente=F["peque_negrita"])
-        boton_borrar(herramientas, self.editor, inicial).pack(side="right")
+        btn_borrar = boton_borrar(herramientas, self.editor, inicial)
+        btn_borrar.pack(side="right")
+        ayuda(self.btn_ejecutar, ("Prueba tu programa", "Ctrl+E"))
+        ayuda(btn_pasos, ("Mira tu programa línea por línea", "Ctrl+P"))
+        atajos_editor(self.editor, self.btn_ejecutar, btn_pasos, btn_borrar)
         entradas = [p["entrada"] for p in item["pruebas"] if p["entrada"]]
         self.caja_entrada = None
         if entradas:
@@ -651,7 +656,10 @@ class PantallaLeccion(tk.Frame):
             boton_suave(fila, "Pista", lambda: self._pie("neutro", "Pista", item["pista"]),
                         fuente=F["peque_negrita"]).pack(side="left", padx=px(6))
         self.btn_solucion = boton_suave(fila, "Ver solución", self._solucion, fuente=F["peque_negrita"])
-        boton_borrar(fila, self.editor, item["inicial"]).pack(side="right")
+        btn_borrar = boton_borrar(fila, self.editor, item["inicial"])
+        btn_borrar.pack(side="right")
+        ayuda(self.btn_ejecutar, ("Dibuja con tu código", "Ctrl+E"))
+        atajos_editor(self.editor, self.btn_ejecutar, None, btn_borrar)
         self.caja_entrada = None
         if item["entradas"][0]:
             self.caja_entrada = tk.Text(izq, height=2, width=24, font=F["mono_peque"], bd=0, highlightthickness=1,

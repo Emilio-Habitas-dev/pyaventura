@@ -10,7 +10,8 @@ from ..contenido import ETAPAS, secciones_de
 from ..ejecutor import ejecutar, en_segundo_plano
 from .app import abrir_archivo, carpeta_inicio
 from .widgets import (F, BarraProgreso, Boton, Consola, Desplazable, EditorCodigo, Tarjeta,
-                      boton_borrar, boton_suave, dibujar_medalla, escalar_canvas, etiqueta, fpt, mezclar, px)
+                      atajos_editor, ayuda, boton_borrar, boton_suave, dibujar_medalla, escalar_canvas, etiqueta,
+                      fpt, mezclar, px)
 
 
 class _Base(tk.Frame):
@@ -38,7 +39,6 @@ class _Base(tk.Frame):
 
 class PantallaLogros(_Base):
     titulo = "Logros"
-    subtitulo = "7 logros · cada uno con 5 niveles: Bronce, Plata, Oro, Platino y Diamante"
 
     def __init__(self, app):
         super().__init__(app)
@@ -53,9 +53,6 @@ class PantallaLogros(_Base):
         fila = tk.Frame(self.cont, bg=C["fondo"])
         fila.pack(fill="x", pady=(px(0), px(8)))
         etiqueta(fila, f"{total} de {len(logros.LOGROS) * 5} niveles", "negrita", fg=C["suave"]).pack(side="left")
-        premios = " · ".join(f"{n['nombre']} {g}" for n, g in zip(logros.NIVELES, logros.RECOMPENSAS))
-        tk.Label(fila, text=f"  Gemas por nivel: {premios}", image=gema(px(16)), compound="left", font=F["peque"],
-                 fg=C["suave"], bg=C["fondo"]).pack(side="left", padx=px(12))
         pendiente = logros.total_por_reclamar(p)
         if pendiente:
             Boton(fila, f" Reclamar todo (+{pendiente})", self._reclamar_todo, color=C["exito"],
@@ -219,11 +216,15 @@ class PantallaZonaLibre(_Base):
         fila.pack(fill="x")
         self.btn = Boton(fila, "▶  Ejecutar", self._ejecutar, color=C["exito"])
         self.btn.pack(side="left", anchor="n")
-        boton_suave(fila, "Paso a paso", self._pasos, fuente=F["peque_negrita"]).pack(
-            side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
+        btn_pasos = boton_suave(fila, "Paso a paso", self._pasos, fuente=F["peque_negrita"])
+        btn_pasos.pack(side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
         boton_suave(fila, "Exportar a .py", self._exportar, fuente=F["peque_negrita"]).pack(
             side="left", anchor="n", padx=(px(8), px(0)), pady=(px(4), px(0)))
-        boton_borrar(fila, self.editor).pack(side="right", anchor="n", pady=(px(4), px(0)))
+        btn_borrar = boton_borrar(fila, self.editor)
+        btn_borrar.pack(side="right", anchor="n", pady=(px(4), px(0)))
+        ayuda(self.btn, lambda: ("Detiene tu programa" if self.programa else "Corre tu programa", "Ctrl+E"))
+        ayuda(btn_pasos, ("Mira tu programa línea por línea", "Ctrl+P"))
+        atajos_editor(self.editor, self.btn, btn_pasos, btn_borrar)
         caja = tk.Frame(fila, bg=C["fondo"])
         caja.pack(side="left", padx=px(16))
         etiqueta(caja, "Datos ya escritos para input() (opcional, uno por línea):", "peque",
@@ -370,10 +371,13 @@ class PantallaAjustes(_Base):
         self.sonido = tk.BooleanVar(value=aj.get("sonido", True))
         self.oscuro = tk.BooleanVar(value=aj.get("oscuro", False))
         self.guardar_leccion = tk.BooleanVar(value=aj.get("guardar_leccion", True))
+        self.atajos = tk.BooleanVar(value=aj.get("atajos", True))
         for var, texto, ayuda in (
                 (self.sonido, "Sonidos", ""),
                 (self.guardar_leccion, "Guardar el avance de las lecciones",
                  "Si la app se cierra en medio de una lección, al abrir tu perfil sigues en la misma pregunta."),
+                (self.atajos, "Atajos de teclado en el editor",
+                 "Para ejecutar, ver el paso a paso y borrar el código sin usar el mouse."),
                 (self.oscuro, "Modo oscuro", "Colores oscuros, más cómodos de noche."),
                 (self.ligero, "Modo ligero", "Sin animaciones. Ideal para computadoras lentas."),
                 (self.grande, "Letra grande", "Textos más grandes.")):
@@ -405,6 +409,9 @@ class PantallaAjustes(_Base):
         aj["letra_grande"] = self.grande.get()
         aj["sonido"] = self.sonido.get()
         aj["guardar_leccion"] = self.guardar_leccion.get()
+        aj["atajos"] = self.atajos.get()
+        from .widgets import ATAJOS
+        ATAJOS[0] = aj["atajos"]
         cambio_color = aj.get("oscuro", False) != self.oscuro.get()
         aj["oscuro"] = self.oscuro.get()
         self.app.aplicar_ajustes()

@@ -253,8 +253,9 @@ class App(tk.Tk):
         grande = bool(self.perfil and self.perfil["ajustes"].get("letra_grande"))
         sonido.activo = not self.perfil or self.perfil["ajustes"].get("sonido", True)
         crear_fuentes(self, 1.18 if grande else 1.0)
-        from .widgets import ANIMAR
+        from .widgets import ANIMAR, ATAJOS
         ANIMAR[0] = not self.ligero          # modo ligero: avatares quietos
+        ATAJOS[0] = not self.perfil or self.perfil["ajustes"].get("atajos", True)
         if self.perfil:
             from ..tienda import tema_editor
             aplicar_paleta(self.perfil["ajustes"].get("oscuro", False), tema_editor(self.perfil))
