@@ -58,7 +58,10 @@ class PantallaPerfiles(tk.Frame):
         self.colores = tk.Frame(nueva, bg=C["tarjeta"])
         self.colores.pack(anchor="w", pady=px(10))
         self._dibujar_colores()
-        Boton(nueva, "Crear y empezar  →", self._crear, color=C["exito"]).pack(anchor="e")
+        fila_b = tk.Frame(nueva, bg=C["tarjeta"])
+        fila_b.pack(fill="x")
+        boton_suave(fila_b, "Importar un perfil", self._importar, fuente=F["peque_negrita"]).pack(side="left")
+        Boton(fila_b, "Crear y empezar  →", self._crear, color=C["exito"]).pack(side="right")
         if not perfiles:
             self.nombre.focus_set()
 
@@ -124,6 +127,12 @@ class PantallaPerfiles(tk.Frame):
             self.nombre.focus_set()
             return
         self.app.usar_perfil(progreso.crear(nombre, self.color))
+
+    def _importar(self):
+        from .app import importar_perfil
+        perfil = importar_perfil(self.app, self)
+        if perfil:
+            self.app.usar_perfil(perfil)
 
     def _borrar(self, p):
         if messagebox.askyesno(APP_NOMBRE, f"¿Eliminar el perfil de {p['nombre']}?\n"

@@ -5,7 +5,7 @@ import os
 import uuid
 from datetime import date, datetime, timedelta
 
-from .config import PERFILES
+from .config import CERTIFICADOS, PERFILES
 
 
 def _plantilla():
@@ -121,6 +121,65 @@ def listar_borrados():
         else:
             borrados.append(datos)
     return sorted(borrados, key=lambda p: p["borrado_en"], reverse=True)
+
+
+# ── Llevar el progreso a otra computadora (Ajustes → Exportar / Importar) ──
+FORMATO_EXPORTADO = "pyaventura-perfil"
+
+
+def exportar(perfil, destino):
+    """Guarda el perfil en un solo archivo, con sus diplomas en PDF adentro."""
+    import base64
+    from pathlib import Path
+    pdfs = {}
+    for etapa, reg in perfil.get("diplomas", {}).items():
+        try:
+            pdfs[etapa] = base64.b64encode(Path(reg["archivo"]).read_bytes()).decode("ascii")
+        except (OSError, KeyError, TypeError):
+            pass
+    datos = {"formato": FORMATO_EXPORTADO, "version": 1, "perfil": perfil, "diplomas_pdf": pdfs}
+    Path(destino).write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+
+
+def leer_exportado(origen):
+    """(perfil, pdfs) de un archivo exportado, sin guardar nada. ValueError si no es válido."""
+    from pathlib import Path
+    try:
+        datos = json.loads(Path(origen).read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        raise ValueError("no se pudo leer")
+    perfil = datos.get("perfil") if isinstance(datos, dict) else None
+    if datos.get("formato") != FORMATO_EXPORTADO or not isinstance(perfil, dict) or not perfil.get("id") \
+            or not perfil.get("nombre"):
+        raise ValueError("no es un perfil de PyAventura")
+    return _completar(perfil), datos.get("diplomas_pdf") or {}
+
+
+def existe(perfil_id):
+    return (PERFILES / f"{perfil_id}.json").exists()
+
+
+def importar(origen):
+    """Guarda en esta computadora el perfil del archivo. Si ya había uno con el mismo id,
+    ese pasa a la papelera (se puede recuperar durante 14 días). Devuelve el perfil."""
+    import base64
+    import re
+    perfil, pdfs = leer_exportado(origen)
+    CERTIFICADOS.mkdir(parents=True, exist_ok=True)
+    for etapa, reg in list(perfil["diplomas"].items()):
+        nombre = re.split(r"[\\/]", str(reg.get("archivo", "")))[-1] or f"Diploma_{etapa}.pdf"
+        ruta = CERTIFICADOS / nombre
+        try:
+            ruta.write_bytes(base64.b64decode(pdfs[etapa]))
+            reg["archivo"] = str(ruta)
+        except (KeyError, ValueError, OSError):
+            del perfil["diplomas"][etapa]   # sin su PDF: la app lo vuelve a crear al abrir el perfil
+    perfil["leccion_en_curso"] = None
+    if existe(perfil["id"]):
+        anterior = json.loads((PERFILES / f"{perfil['id']}.json").read_text(encoding="utf-8"))
+        borrar(anterior)
+    guardar(perfil, uso=False)
+    return perfil
 
 
 def restaurar(perfil_id):

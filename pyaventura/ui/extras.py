@@ -8,7 +8,7 @@ from .. import certificado, librerias, logros, progreso, sonido
 from ..config import APP_NOMBRE, C, CERTIFICADOS, DATOS, VERSION
 from ..contenido import ETAPAS, secciones_de
 from ..ejecutor import ejecutar, en_segundo_plano
-from .app import abrir_archivo, carpeta_inicio
+from .app import abrir_archivo, carpeta_inicio, exportar_perfil, importar_perfil
 from .widgets import (F, BarraProgreso, Boton, Consola, Desplazable, EditorCodigo, Tarjeta,
                       atajos_editor, ayuda, boton_borrar, boton_suave, dibujar_medalla, escalar_canvas, etiqueta,
                       fpt, mezclar, px)
@@ -393,7 +393,14 @@ class PantallaAjustes(_Base):
         t2.pack(fill="x", pady=px(12))
         etiqueta(t2, "Perfil", "subtitulo").pack(anchor="w")
         etiqueta(t2, f"Perfil: {app.perfil['nombre']}.", "normal", fg=C["suave"]).pack(anchor="w", pady=(px(0), px(8)))
-        boton_suave(t2, "Cambiar de perfil", self._cambiar).pack(anchor="w")
+        fila_p = tk.Frame(t2, bg=C["tarjeta"])
+        fila_p.pack(anchor="w")
+        boton_suave(fila_p, "Cambiar de perfil", self._cambiar).pack(side="left")
+        boton_suave(fila_p, "Exportar mi progreso", lambda: exportar_perfil(self, self.app.perfil)).pack(
+            side="left", padx=px(8))
+        boton_suave(fila_p, "Importar progreso", self._importar).pack(side="left")
+        etiqueta(t2, "Para llevar tu avance a otra computadora: exporta aquí e importa allá.", "peque",
+                 fg=C["suave"]).pack(anchor="w", pady=(px(8), px(0)))
 
         t3 = Tarjeta(self.cont, padding=20)
         t3.pack(fill="x")
@@ -402,6 +409,13 @@ class PantallaAjustes(_Base):
         etiqueta(t3, str(DATOS), "mono_peque").pack(anchor="w", pady=(px(0), px(8)))
         boton_suave(t3, "Abrir carpeta de datos", lambda: abrir_archivo(DATOS),
                     fuente=F["peque_negrita"]).pack(anchor="w")
+
+    def _importar(self):
+        from tkinter import messagebox
+        perfil = importar_perfil(self.app, self)
+        if perfil:
+            messagebox.showinfo(APP_NOMBRE, f"Listo: se importó el progreso de «{perfil['nombre']}».", parent=self)
+            self.app.usar_perfil(perfil)
 
     def _guardar(self):
         aj = self.app.perfil["ajustes"]

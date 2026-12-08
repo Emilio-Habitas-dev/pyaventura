@@ -32,6 +32,54 @@ def carpeta_inicio():
                              Path.home() / "Downloads") if d.is_dir()), Path.home())
 
 
+def exportar_perfil(parent, perfil):
+    """Guarda el progreso de `perfil` en un archivo para llevarlo a otra computadora."""
+    from tkinter import filedialog, messagebox
+    destino = filedialog.asksaveasfilename(
+        parent=parent, title="Exportar tu progreso", initialdir=str(carpeta_inicio()),
+        initialfile=f"PyAventura_{perfil['nombre']}.pyaventura", defaultextension=".pyaventura",
+        filetypes=[("Progreso de PyAventura", "*.pyaventura")])
+    if not destino:
+        return
+    try:
+        progreso.exportar(perfil, destino)
+    except OSError as e:
+        messagebox.showerror(APP_NOMBRE, f"No se pudo exportar:\n{e}", parent=parent)
+        return
+    messagebox.showinfo(APP_NOMBRE, f"Progreso guardado en:\n{destino}\n\n"
+                        "En la otra computadora ábrelo con «Importar».", parent=parent)
+
+
+def importar_perfil(app, parent):
+    """Elige un archivo exportado y lo trae a esta computadora. Si es el perfil que está
+    abierto (o uno que ya existe), pregunta antes de reemplazarlo. Devuelve el perfil o None."""
+    from tkinter import filedialog, messagebox
+    origen = filedialog.askopenfilename(parent=parent, title="Importar un progreso",
+                                        initialdir=str(carpeta_inicio()),
+                                        filetypes=[("Progreso de PyAventura", "*.pyaventura"), ("Todos", "*")])
+    if not origen:
+        return None
+    try:
+        nuevo, _ = progreso.leer_exportado(origen)
+    except ValueError:
+        messagebox.showerror(APP_NOMBRE, "Ese archivo no es un progreso de PyAventura.", parent=parent)
+        return None
+    if progreso.existe(nuevo["id"]) and not messagebox.askyesno(
+            APP_NOMBRE, f"El perfil «{nuevo['nombre']}» ya está en esta computadora.\n"
+            "¿Reemplazarlo por el progreso del archivo?\n\n"
+            f"El de esta computadora queda en «Perfiles borrados» durante {progreso.DIAS_PAPELERA} días.",
+            parent=parent):
+        return None
+    try:
+        perfil = progreso.importar(origen)
+    except (OSError, ValueError) as e:
+        messagebox.showerror(APP_NOMBRE, f"No se pudo importar:\n{e}", parent=parent)
+        return None
+    if app.perfil and app.perfil["id"] == perfil["id"]:
+        app.perfil = None   # el abierto fue reemplazado: no se vuelve a guardar encima
+    return perfil
+
+
 def guardar_copia(parent, archivo):
     """Pregunta dónde guardar una copia del diploma (PDF). Devuelve la ruta elegida o None."""
     import shutil
