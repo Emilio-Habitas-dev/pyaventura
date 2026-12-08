@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 APP_NOMBRE = "PyAventura"
-VERSION = "1.02"
+VERSION = "1.03"
 
 BASE = Path(__file__).resolve().parent.parent
 ASSETS = BASE / "assets"
