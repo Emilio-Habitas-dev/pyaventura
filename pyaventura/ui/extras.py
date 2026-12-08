@@ -89,13 +89,12 @@ class PantallaLogros(_Base):
         escalar_canvas(pips)
         if nivel < 5:
             meta = logro["umbrales"][nivel]
-            previo = logro["umbrales"][nivel - 1] if nivel else 0
             sig = logros.NIVELES[nivel]["nombre"]
             etiqueta(info, f"Para {sig}: " + logros.texto_meta(logro, meta), "peque",
                      wraplength=330, justify="left").pack(anchor="w")
             barra = BarraProgreso(info, alto=10, color=logros.NIVELES[nivel]["color"], ancho=200)
             barra.pack(anchor="w", fill="x", pady=(px(4), px(0)))
-            barra.poner((valor - previo) / max(1, meta - previo))
+            barra.poner(valor / meta)   # igual que el texto de abajo: valor / meta
             etiqueta(info, f"{valor} / {meta}", "peque", fg=C["suave"]).pack(anchor="w")
         else:
             etiqueta(info, "Nivel máximo", "peque_negrita", fg=C["exito"]).pack(anchor="w")
