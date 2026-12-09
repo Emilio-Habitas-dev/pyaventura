@@ -18,6 +18,63 @@ para cada sistema. No hace falta instalar Python, funciona sin internet y ya tra
 En Linux y Windows el progreso se guarda en una carpeta `datos` junto al ejecutable (se
 puede llevar en una USB); en macOS, en `~/.pyaventura`.
 
+### Tenerla en el escritorio y en el menú de aplicaciones
+
+La app no crea accesos directos sola. Se hace una vez, así:
+
+**Windows**
+1. Crea una carpeta para la app (por ejemplo `Documentos\PyAventura`) y mueve ahí
+   `PyAventura-windows.exe`. Ahí también se guardará la carpeta `datos` con el progreso.
+2. Clic derecho sobre el `.exe` → «Mostrar más opciones» (Windows 11) → «Enviar a» →
+   «Escritorio (crear acceso directo)».
+3. Opcional: clic derecho → «Anclar a Inicio» o «Anclar a la barra de tareas».
+
+**macOS**
+1. Abre `PyAventura-macos.zip` y arrastra **PyAventura** a la carpeta **Aplicaciones**: así
+   aparece en el Launchpad.
+2. La primera vez ábrela con clic derecho → «Abrir».
+3. Opcional: arrástrala desde Aplicaciones al Dock.
+
+**Linux** (Ubuntu y otros escritorios). Copia esto en una terminal, después de descargar
+`PyAventura-linux`:
+
+```bash
+# 1. Una carpeta propia para la app (ahí también se guardará el progreso)
+mkdir -p ~/PyAventura
+mv "$(xdg-user-dir DOWNLOAD)/PyAventura-linux" ~/PyAventura/
+chmod +x ~/PyAventura/PyAventura-linux
+
+# 2. El ícono (la Serpiente Py en pixel art)
+mkdir -p ~/.local/share/icons ~/.local/share/applications
+curl -L -o ~/.local/share/icons/pyaventura.png \
+  https://raw.githubusercontent.com/Emilio-Habitas-dev/pyaventura/main/assets/icono.png
+
+# 3. El acceso directo en el menú de aplicaciones
+cat > ~/.local/share/applications/pyaventura.desktop << EOF
+[Desktop Entry]
+Type=Application
+Name=PyAventura
+Comment=Aprende Python jugando
+Exec=$HOME/PyAventura/PyAventura-linux
+Path=$HOME/PyAventura
+Icon=$HOME/.local/share/icons/pyaventura.png
+Terminal=false
+Categories=Education;
+StartupWMClass=Pyaventura
+EOF
+
+# 4. Opcional: también en el escritorio
+mkdir -p "$(xdg-user-dir DESKTOP)"
+cp ~/.local/share/applications/pyaventura.desktop "$(xdg-user-dir DESKTOP)/"
+chmod +x "$(xdg-user-dir DESKTOP)/pyaventura.desktop"
+```
+
+- Ya aparece en el menú de aplicaciones (tecla Super → «PyAventura»). Para dejarla en la barra
+  lateral: clic derecho sobre el ícono → «Fijar en el tablero».
+- En Ubuntu, el ícono del escritorio se activa la primera vez con clic derecho → «Permitir
+  ejecutar».
+- Si ves el ícono viejo o ninguno, cierra sesión y vuelve a entrar.
+
 Los ejecutables se crean con GitHub Actions (`.github/workflows/ejecutables.yml`) usando
 `herramientas/empaquetar.py`.
 
