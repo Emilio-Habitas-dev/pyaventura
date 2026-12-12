@@ -122,6 +122,7 @@ class App(tk.Tk):
         self.perfil = None
         self.pantalla = None
         self.cambiando = False          # ver mostrar()
+        self.celebracion = None         # «¡Subiste de nivel!» (ui/celebracion.py)
         self._cerrar_pendiente = False
         self.bind("<Return>", self._enter)
         self.bind("<KP_Enter>", self._enter)
@@ -130,11 +131,14 @@ class App(tk.Tk):
         self.after(500, self._revisar_regalo)
 
     def _revisar_regalo(self):
-        """Si el perfil subió de nivel, muestra «+N gemas» durante 2 segundos."""
-        if self.perfil and self.perfil.get("regalo_pendiente"):
-            cantidad = self.perfil.pop("regalo_pendiente")
-            self.guardar()
-            self._aviso_gemas(cantidad)
+        """Si el perfil subió de nivel, celebra con confeti y deja reclamar las gemas."""
+        if self.perfil and not self.cambiando:
+            if self.perfil.get("regalo_pendiente"):   # versiones anteriores: ya estaban sumadas
+                self._aviso_gemas(self.perfil.pop("regalo_pendiente"))
+                self.guardar()
+            elif self.perfil.get("subida_nivel") and self.celebracion is None:
+                from .celebracion import Celebracion
+                self.celebracion = Celebracion(self)
         self.after(500, self._revisar_regalo)
 
     def _aviso_gemas(self, cantidad):
@@ -200,6 +204,8 @@ class App(tk.Tk):
         al_mostrar = getattr(nueva, "al_mostrar", None)
         if al_mostrar:
             al_mostrar()
+        if self.celebracion is not None and self.celebracion.winfo_exists():
+            self.celebracion.encima()   # la celebración queda encima hasta reclamar las gemas
         if getattr(self, "_aviso", None) is not None and self._aviso.winfo_exists():
             self._aviso.lift()   # el aviso de gemas queda encima de la pantalla nueva
 
@@ -257,11 +263,11 @@ class App(tk.Tk):
             return
         self.mostrar(PantallaLeccion, etapa, None, desafio=reto)
 
-    def ir_relampago(self, etapa):
+    def ir_relampago(self, etapa, legendario=False):
         from .relampago import PantallaRelampago
-        if self._faltan_librerias(etapa, lambda: self.ir_relampago(etapa), omitible=True):
+        if self._faltan_librerias(etapa, lambda: self.ir_relampago(etapa, legendario), omitible=True):
             return
-        self.mostrar(PantallaRelampago, etapa)
+        self.mostrar(PantallaRelampago, etapa, legendario=legendario)
 
     def ir_proyecto(self, etapa, reanudar=None):
         from .leccion import PantallaLeccion
@@ -346,6 +352,9 @@ class App(tk.Tk):
 
     # ── eventos ──────────────────────────────────────────────────────────
     def _enter(self, evento):
+        if self.celebracion is not None and self.celebracion.winfo_exists():
+            self.celebracion.reclamar()   # Enter reclama las gemas
+            return
         if isinstance(evento.widget, tk.Text):
             return
         manejador = getattr(self.pantalla, "al_enter", None)

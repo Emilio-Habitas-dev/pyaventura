@@ -16,6 +16,8 @@ def _plantilla():
         "examenes": {},        # proyectos finales: etapa -> {aprobado, mejor_nota}
                                # (se llama «examenes» por compatibilidad con perfiles antiguos)
         "relampago": {},       # etapa -> {mejor, estrellas, veces}
+        "legendario": {},      # etapa -> {mejor, veces, superado}: reto legendario (sin errores, 10 s)
+        "subida_nivel": None,  # {nivel, gemas}: regalo de nivel por reclamar
         "saltos": {},          # etapa -> {fecha, nota}: superada con examen de salto
         "omitidas": [],        # secciones de NumPy/Pandas saltadas porque no se pudieron instalar
         "desafios": {},        # fecha -> {id, completado, sin_ayuda}: desafíos del día
@@ -197,8 +199,19 @@ def _semana(d=None):
     return f"{año}-S{semana:02d}"
 
 
-# Regalo al subir de nivel (se entrega solo y se avisa 2 segundos en pantalla).
+# Regalo al subir de nivel: queda pendiente hasta que se reclama en la celebración
+# («¡Subiste de nivel!» con confeti, ver ui/celebracion.py).
 REGALO_PRIMER_NIVEL, REGALO_NIVEL = 5, 10
+
+
+def reclamar_subida_nivel(perfil):
+    """Suma las gemas del regalo de nivel pendiente. Devuelve cuántas."""
+    subida = perfil.get("subida_nivel")
+    if not subida:
+        return 0
+    perfil["tienda"]["bonus"] = perfil["tienda"].get("bonus", 0) + subida["gemas"]
+    perfil["subida_nivel"] = None
+    return subida["gemas"]
 
 
 def sumar_xp(perfil, cantidad):
@@ -208,8 +221,9 @@ def sumar_xp(perfil, cantidad):
     nivel_despues = nivel_xp(perfil["xp"])[0]
     regalo = sum(REGALO_PRIMER_NIVEL if n == 2 else REGALO_NIVEL for n in range(nivel_antes + 1, nivel_despues + 1))
     if regalo:
-        perfil["tienda"]["bonus"] = perfil["tienda"].get("bonus", 0) + regalo
-        perfil["regalo_pendiente"] = perfil.get("regalo_pendiente", 0) + regalo
+        subida = perfil.get("subida_nivel") or {"nivel": 0, "gemas": 0}
+        subida.update(nivel=nivel_despues, gemas=subida["gemas"] + regalo)
+        perfil["subida_nivel"] = subida
     sem = perfil["xp_semana"]
     if sem["semana"] != _semana():
         if sem["semana"]:   # se guarda la semana que terminó, para entregar sus premios

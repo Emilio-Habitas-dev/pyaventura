@@ -215,6 +215,13 @@ Se responde escribiendo y pulsando Enter.
 - Completarlo con **cualquier** puntaje abre el proyecto final (la presión del tiempo
   nunca bloquea el avance). Un reto con ★★★ cuenta para el logro «Rayo Veloz».
 
+**Reto legendario.** Al jugar el reto relámpago de una sección, su rayo del mapa se vuelve
+morado (con «NUEVO» hasta probarlo): es el **reto legendario**. Tiene 20 preguntas distintas a
+las del relámpago (de las lecciones y el examen de la sección y de las anteriores; si faltan,
+se generan «¿qué imprime?» con su respuesta calculada), **12 segundos** cada una y **puntos
+dobles**. Responderlas todas bien da +60 XP extra la primera vez y deja el rayo dorado. Saltar
+una sección con el examen no lo abre: hay que jugar el relámpago.
+
 ## Proyectos finales
 
 Cada proyecto es un problema real con una historia, en **3 partes que se construyen una
@@ -365,6 +372,9 @@ Documentos). En la pantalla Diplomas, «Guardar una copia…» permite hacerlo d
 
 - **Racha**: sube 1 por cada día con al menos una lección o proyecto. Si pasa un día
   entero sin practicar, se reinicia.
+- **Subir de nivel**: aparece una celebración con confeti, «¡Subiste de nivel!» y el botón
+  para reclamar las gemas de regalo (5 al llegar al nivel 2 y 10 en los siguientes). Si se
+  cierra la app sin reclamarlas, la celebración vuelve a aparecer al abrirla.
 - **7 logros con 5 niveles cada uno** (Bronce, Plata, Oro, Platino, Diamante):
   Llama Eterna (racha), Estudiante Estrella (lecciones), Mente Brillante (razonamiento),
   Manos al Código (programas), Perfeccionista (lecciones sin errores),

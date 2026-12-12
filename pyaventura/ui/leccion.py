@@ -1151,6 +1151,8 @@ class PantallaResultado(tk.Frame):
             boton_suave(botones, "Intentar de nuevo", lambda: app.ir_salto(destino)).pack(side="left", padx=px(6))
         if d.get("relampago"):
             boton_suave(botones, "Jugar otra vez", lambda: app.ir_relampago(d["etapa"])).pack(side="left", padx=px(6))
+            Boton(botones, "Reto legendario  →", lambda: app.ir_relampago(d["etapa"], legendario=True),
+                  color="#7C3AED").pack(side="left", padx=px(6))
         if d["proyecto"] and not d["aprobado"]:
             boton_suave(botones, "Repetir proyecto", lambda: app.ir_proyecto(d["etapa"])).pack(side="left", padx=px(6))
         Boton(botones, "Continuar  →", app.ir_inicio, color=C["exito"], padx=px(30)).pack(side="left", padx=px(6))

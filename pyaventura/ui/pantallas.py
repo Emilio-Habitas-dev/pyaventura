@@ -6,6 +6,7 @@ from .. import progreso, sonido, tienda
 from ..config import APP_NOMBRE, C, COLORES_AVATAR
 from ..contenido import DESAFIOS, ETAPAS, SECCIONES, secciones_de
 from ..sprite import SpriteRacha
+from .relampago import COLOR_LEGENDARIO, LEGENDARIO_SEGUNDOS
 from .widgets import (F, BarraProgreso, Boton, Desplazable, Tarjeta, avatar, avatar_perfil, boton_suave, dibujar_medalla,
                       escalar_canvas, etiqueta, fpt, mezclar, px)
 
@@ -464,9 +465,19 @@ class PantallaInicio(tk.Frame):
             sub = f"{'★' * reg['estrellas']}{'☆' * (3 - reg['estrellas'])} · {reg['mejor']} pts"
         else:
             sub = "Con tiempo"
-        nodos.append(("rayo", "Reto relámpago", sub,
-                      "relampago_ok" if reg else "actual" if relampago_libre else "bloqueada",
-                      (lambda: self.app.ir_relampago(etapa)) if relampago_libre else None))
+        if reg and not reg.get("por_salto"):   # ya jugó el relámpago: el nodo pasa a ser el legendario
+            leg = p.get("legendario", {}).get(etapa["id"])
+            if leg and "puntos" in leg:
+                sub_l = f"Récord: {leg['puntos']} pts"
+                estado_l = "legendario_ok" if leg.get("superado") else "legendario"
+            else:
+                sub_l, estado_l = f"Puntos dobles · {LEGENDARIO_SEGUNDOS} s", "legendario_nuevo"
+            nodos.append(("rayo", "Reto legendario", sub_l, estado_l,
+                          lambda: self.app.ir_relampago(etapa, legendario=True)))
+        else:
+            nodos.append(("rayo", "Reto relámpago", sub,
+                          "relampago_ok" if reg else "actual" if relampago_libre else "bloqueada",
+                          (lambda: self.app.ir_relampago(etapa)) if relampago_libre else None))
         proyecto_libre = progreso.proyecto_desbloqueado(p, SECCIONES, i)
         aprobado = progreso.proyecto_aprobado(p, etapa["id"])
         nota = p["examenes"].get(etapa["id"], {}).get("mejor_nota", 0)
@@ -524,7 +535,9 @@ class PantallaInicio(tk.Frame):
                 izq, arriba = cx - tam / 2, px(5)
                 relleno = {"hecha": C["exito"], "proyecto_ok": C["amarillo"], "relampago_ok": C["naranja"],
                            "actual": color, "libre": mezclar(color, "#FFFFFF", .35),
-                           "bloqueada": C["bloqueado"]}[estado]
+                           "bloqueada": C["bloqueado"], "legendario": COLOR_LEGENDARIO,
+                           "legendario_nuevo": COLOR_LEGENDARIO,
+                           "legendario_ok": mezclar(COLOR_LEGENDARIO, "#000000", .3)}[estado]
                 zona = cv.create_rectangle(x0, 0, x0 + col, 1, fill=C["tarjeta"], outline="", tags=etq)
                 if estado == "actual":
                     cv.create_oval(izq - px(4), arriba - px(4), izq + tam + px(4), arriba + tam + px(4),
@@ -539,7 +552,13 @@ class PantallaInicio(tk.Frame):
                     s = px(1)
                     cv.create_polygon(cx + 3 * s, cy - 17 * s, cx - 10 * s, cy + 3 * s, cx - s, cy + 3 * s,
                                       cx - 4 * s, cy + 17 * s, cx + 10 * s, cy - 4 * s, cx + s, cy - 4 * s,
-                                      fill="#FFFFFF", outline="", tags=etq)
+                                      fill=C["amarillo"] if estado == "legendario_ok" else "#FFFFFF",
+                                      outline="", tags=etq)
+                    if estado == "legendario_nuevo":   # recién desbloqueado
+                        x1, y1 = cx + tam * .12, arriba - px(7)
+                        cv.create_rectangle(x1, y1, x1 + px(44), y1 + px(16), fill=C["naranja"], outline="", tags=etq)
+                        cv.create_text(x1 + px(22), y1 + px(8), text="NUEVO", fill="#FFFFFF", tags=etq,
+                                       font=(F["_familia"], fpt(7), "bold"))
                 else:
                     cv.create_text(cx, cy, text=marca, fill="#FFFFFF", tags=etq,
                                    font=(F["_familia"], fpt(20 if marca != "★" else 22), "bold"))
